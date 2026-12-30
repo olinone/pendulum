@@ -1,4 +1,3 @@
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg">
@@ -18,7 +17,6 @@
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-<!--
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/screenshot-dark.png">
@@ -26,7 +24,6 @@
     <img alt="Pendulum" src="./docs/assets/screenshot-light.png" width="900">
   </picture>
 </p>
--->
 
 ## Features
 
@@ -60,9 +57,9 @@
   envs/
 ```
 
-- Structure and keys stay readable in Git; secrets, raw Bearer tokens, raw
-  Basic auth passwords, and (optionally) preset descriptions are encrypted per
-  file with Argon2id + AES-256-GCM.
+- Structure and keys stay readable in Git; secrets, raw Bearer tokens, raw Basic
+  auth passwords, and (optionally) preset descriptions are encrypted per file
+  with Argon2id + AES-256-GCM.
 - Idle auto-lock wipes the in-memory key.
 - The CLI talks to the unlocked desktop app over local IPC only (Unix socket
   `0600` on macOS/Linux; current-user named pipe on Windows). `--response-only`
@@ -72,8 +69,8 @@
 
 - Open the top-bar **Workspace** menu and select **Add Workspace…** to create a
   workspace inside a repo (defaults to the OS config dir), open a cloned folder,
-  or clone directly from a Git URL. You can also use **Open Folder…** or
-  **Clone Git…** on the lock screen.
+  or clone directly from a Git URL. You can also use **Open Folder…** or **Clone
+  Git…** on the lock screen.
 - Share the master password out of band to decrypt secrets. Execution history
   stays outside the repo in your OS config dir.
 - After `git pull`, the CLI reads from disk immediately. The desktop app reloads
@@ -83,10 +80,10 @@
   fetch (pruning deleted remote refs), push, or switch, create, delete, and
   clean up merged/gone local branches. **Commit & Push** adds a diff viewer,
   selective file checkboxes, per-file discard, optional auto-branching off
-  `main`/`master` (**Settings -> Security & Git**), and an **Open PR**
-  toast (or auto-opening the pre-filled PR page) after pushing a feature branch
-  (GitHub, GitLab, Bitbucket). Use **Workspace -> Reveal Folder** to open the
-  workspace in your file manager.
+  `main`/`master` (**Settings -> Security & Git**), and an **Open PR** toast (or
+  auto-opening the pre-filled PR page) after pushing a feature branch (GitHub,
+  GitLab, Bitbucket). Use **Workspace -> Reveal Folder** to open the workspace
+  in your file manager.
 - Each request, collection, preset, and environment is its own JSON file, and
   unchanged secrets keep the same ciphertext on save. If the same file
   conflicts, resolve it like normal JSON; for conflicting `enc:v1:...` lines,
@@ -134,13 +131,13 @@ pendulum import ./openapi.yaml --sync --dry-run --fail-on-breaking
 pendulum export workspace --mode placeholders --output workspace.pendulum.json
 ```
 
-| Exit Code | Meaning                                      |
-| --------- | -------------------------------------------- |
-| `0`       | Success                                      |
-| `1`       | HTTP, timeout, or TLS error                  |
-| `2`       | Workspace locked or app not running          |
+| Exit Code | Meaning                                         |
+| --------- | ----------------------------------------------- |
+| `0`       | Success                                         |
+| `1`       | HTTP, timeout, or TLS error                     |
+| `2`       | Workspace locked or app not running             |
 | `3`       | Invalid args, not found, or unresolved variable |
-| `4`       | Breaking OpenAPI diff (`--fail-on-breaking`) |
+| `4`       | Breaking OpenAPI diff (`--fail-on-breaking`)    |
 
 ## Development
 
