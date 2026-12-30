@@ -1,0 +1,38 @@
+<div class="settings-panel">
+  <div class="setting-group">
+    <span class="st-label">Idle Auto-Lock Timeout</span>
+    <st-single-select
+      size="sm"
+      [fullWidth]="true"
+      [selected]="String(autoLockMinutes())"
+      (selectedChange)="autoLockChange.emit($event)"
+    >
+      <st-select-item value="5" text="5 minutes">5 minutes</st-select-item>
+      <st-select-item value="15" text="15 minutes">15 minutes</st-select-item>
+      <st-select-item value="30" text="30 minutes">30 minutes</st-select-item>
+      <st-select-item value="60" text="60 minutes">60 minutes</st-select-item>
+      <st-select-item value="0" text="Never">Never</st-select-item>
+    </st-single-select>
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="setting-group">
+    <span class="st-label">Git</span>
+    <st-toggle
+      size="sm"
+      label="Auto-branch when committing on main / master"
+      [checked]="gitAutoBranchOnMain()"
+      (checkedChange)="gitAutoBranchOnMainChange.emit($event)"
+    ></st-toggle>
+    <span class="st-body-xs setting-desc">
+      Pre-selects creating a new branch in Commit &amp; Push when on main or master.
+    </span>
+    <st-toggle
+      size="sm"
+      label="Open PR page in browser after pushing a new branch"
+      [checked]="gitAutoOpenPR()"
+      (checkedChange)="gitAutoOpenPRChange.emit($event)"
+    ></st-toggle>
+  </div>
+</div>

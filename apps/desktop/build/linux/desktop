@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Pendulum
+Comment=Local, secure, Git-friendly REST client
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/bin/pendulum-desktop %u
+Terminal=false
+Type=Application
+Icon=pendulum
+Categories=Utility;
+StartupWMClass=pendulum
+
+ 

@@ -1,0 +1,211 @@
+<aside class="left-pane" aria-label="Requests and Presets">
+  <st-sidemenu>
+    <div st-sidemenu-header class="sidebar-header">
+      <st-segmented-control
+        size="sm"
+        [fullWidth]="true"
+        [value]="sidebarTab()"
+        (valueChange)="sidebarTab.set($any($event))"
+      >
+        <st-segmented-control-item text="Requests" value="requests"></st-segmented-control-item>
+        <st-segmented-control-item text="Presets" value="presets"></st-segmented-control-item>
+      </st-segmented-control>
+      @if (sidebarTab() === 'requests') {
+        <st-split-button
+          class="full-width"
+          variant="outline"
+          size="sm"
+          menuPlacement="bottom-start"
+          menuAriaLabel="More creation and import actions"
+          (primaryClick)="workspace.addRequest()"
+        >
+          <st-icon name="plus" size="xs"></st-icon>
+          New Request
+          <st-action-menu placement="bottom-start">
+            <st-action-menu-item (menuItemClicked)="addCollection.emit()">
+              <st-icon name="folder" size="sm" area="start"></st-icon>
+              New Collection
+            </st-action-menu-item>
+            <st-action-menu-item (menuItemClicked)="importCurl.emit()">
+              <st-icon name="clipboard" size="sm" area="start"></st-icon>
+              Import cURL…
+            </st-action-menu-item>
+            <st-action-menu-item (menuItemClicked)="importOpenAPI.emit()">
+              <st-icon name="download" size="sm" area="start"></st-icon>
+              Import OpenAPI…
+            </st-action-menu-item>
+          </st-action-menu>
+        </st-split-button>
+      } @else {
+        <button
+          stButton
+          variant="outline"
+          size="sm"
+          [fullWidth]="true"
+          type="button"
+          (click)="addPreset.emit()"
+        >
+          <st-icon name="plus" size="xs"></st-icon>
+          New Preset
+        </button>
+      }
+    </div>
+
+    @if (sidebarTab() === 'requests') {
+      <st-sidemenu-section>
+        @for (col of workspace.collections(); track col.id) {
+          <st-sidemenu-item-group
+            [label]="col.name"
+            [href]="'#collection-' + col.id"
+            [active]="drawer() === 'collection' && workspace.editingCollectionId() === col.id"
+            (click)="onCollectionGroupClick($event, col.id)"
+          >
+            <button stSidemenuItem type="button" (click)="workspace.addRequest(col.id)">
+              <st-icon name="plus" size="sm"></st-icon>
+              <span>New Request</span>
+            </button>
+            @for (req of workspace.requestsInCollection(col.id); track req.id) {
+              <button
+                stSidemenuItem
+                type="button"
+                [active]="workspace.activeRequestId() === req.id"
+                secondaryActionIcon="more"
+                [secondaryActionMenu]="colReqMenu"
+                secondaryActionMenuPlacement="bottom-start"
+                (click)="workspace.selectRequest(req)"
+              >
+                <span class="method-label" [style.color]="methodColor(req.method)">
+                  {{ req.method }}
+                </span>
+                <span class="req-name-text">{{ req.name }}</span>
+              </button>
+              <st-action-menu #colReqMenu placement="bottom-start">
+                <st-action-menu-item [closeMenuOnClick]="false">
+                  <st-icon name="folder" size="sm" area="start"></st-icon>
+                  Move to Collection
+                  <st-action-menu placement="right-start">
+                    <st-action-menu-item
+                      [active]="!req.collectionId"
+                      (menuItemClicked)="workspace.moveRequestToCollection(req, '')"
+                    >
+                      @if (!req.collectionId) {
+                        <st-icon name="check" size="sm" area="start"></st-icon>
+                      }
+                      Ungrouped
+                    </st-action-menu-item>
+                    @for (targetCol of workspace.collections(); track targetCol.id) {
+                      <st-action-menu-item
+                        [active]="req.collectionId === targetCol.id"
+                        (menuItemClicked)="workspace.moveRequestToCollection(req, targetCol.id)"
+                      >
+                        @if (req.collectionId === targetCol.id) {
+                          <st-icon name="check" size="sm" area="start"></st-icon>
+                        }
+                        {{ targetCol.name }}
+                      </st-action-menu-item>
+                    }
+                  </st-action-menu>
+                </st-action-menu-item>
+                <st-action-menu-item (menuItemClicked)="workspace.duplicateRequest(req)">
+                  <st-icon name="clipboard" area="start"></st-icon>
+                  Duplicate
+                </st-action-menu-item>
+                <st-action-menu-item (menuItemClicked)="deleteRequest.emit(req)">
+                  <st-icon name="trash" area="start"></st-icon>
+                  Delete
+                </st-action-menu-item>
+              </st-action-menu>
+            }
+          </st-sidemenu-item-group>
+        }
+        @for (req of workspace.ungroupedRequests(); track req.id) {
+          <button
+            stSidemenuItem
+            type="button"
+            [active]="workspace.activeRequestId() === req.id"
+            secondaryActionIcon="more"
+            [secondaryActionMenu]="reqMenu"
+            secondaryActionMenuPlacement="bottom-start"
+            (click)="workspace.selectRequest(req)"
+          >
+            <span class="method-label" [style.color]="methodColor(req.method)">
+              {{ req.method }}
+            </span>
+            <span class="req-name-text">{{ req.name }}</span>
+          </button>
+          <st-action-menu #reqMenu placement="bottom-start">
+            <st-action-menu-item [closeMenuOnClick]="false">
+              <st-icon name="folder" size="sm" area="start"></st-icon>
+              Move to Collection
+              <st-action-menu placement="right-start">
+                <st-action-menu-item
+                  [active]="!req.collectionId"
+                  (menuItemClicked)="workspace.moveRequestToCollection(req, '')"
+                >
+                  @if (!req.collectionId) {
+                    <st-icon name="check" size="sm" area="start"></st-icon>
+                  }
+                  Ungrouped
+                </st-action-menu-item>
+                @for (targetCol of workspace.collections(); track targetCol.id) {
+                  <st-action-menu-item
+                    [active]="req.collectionId === targetCol.id"
+                    (menuItemClicked)="workspace.moveRequestToCollection(req, targetCol.id)"
+                  >
+                    @if (req.collectionId === targetCol.id) {
+                      <st-icon name="check" size="sm" area="start"></st-icon>
+                    }
+                    {{ targetCol.name }}
+                  </st-action-menu-item>
+                }
+              </st-action-menu>
+            </st-action-menu-item>
+            <st-action-menu-item (menuItemClicked)="workspace.duplicateRequest(req)">
+              <st-icon name="clipboard" area="start"></st-icon>
+              Duplicate
+            </st-action-menu-item>
+            <st-action-menu-item (menuItemClicked)="deleteRequest.emit(req)">
+              <st-icon name="trash" area="start"></st-icon>
+              Delete
+            </st-action-menu-item>
+          </st-action-menu>
+        }
+        @if (workspace.collections().length === 0 && workspace.ungroupedRequests().length === 0) {
+          <p class="st-body-xs sidebar-empty">No requests yet.</p>
+        }
+      </st-sidemenu-section>
+    } @else {
+      <st-sidemenu-section>
+        @if (workspace.presets().length === 0) {
+          <p class="st-body-xs sidebar-empty">
+            Presets save reusable variable sets for quick switching.
+          </p>
+        }
+        @for (p of workspace.presets(); track p.id) {
+          <button
+            stSidemenuItem
+            type="button"
+            [active]="drawer() === 'preset' && workspace.editingPresetId() === p.id"
+            secondaryActionIcon="more"
+            [secondaryActionMenu]="presetMenu"
+            secondaryActionMenuPlacement="bottom-start"
+            (click)="openPreset.emit(p.id)"
+          >
+            {{ p.name }}
+          </button>
+          <st-action-menu #presetMenu placement="bottom-start">
+            <st-action-menu-item (menuItemClicked)="workspace.duplicatePreset(p)">
+              <st-icon name="clipboard" area="start"></st-icon>
+              Duplicate
+            </st-action-menu-item>
+            <st-action-menu-item (menuItemClicked)="deletePreset.emit(p)">
+              <st-icon name="trash" area="start"></st-icon>
+              Delete
+            </st-action-menu-item>
+          </st-action-menu>
+        }
+      </st-sidemenu-section>
+    }
+
+  </st-sidemenu>
+</aside>

@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+}
+
+.preset-meta-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px auto;
+  align-items: center;
+  gap: var(--st-space-2);
+}
+
+.preset-meta-row > st-input-field,
+.preset-meta-row input[stInput] {
+  min-width: 0;
+  width: 100%;
+}

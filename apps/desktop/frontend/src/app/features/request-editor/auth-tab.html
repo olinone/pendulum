@@ -1,0 +1,115 @@
+@if (workspace.activeCollection(); as col) {
+  <div class="inherit-toggle-row">
+    <st-toggle
+      size="sm"
+      [label]="'Inherit from ' + col.name"
+      [checked]="workspace.inheritAuth()"
+      (checkedChange)="workspace.inheritAuth.set($event); workspace.markDirty()"
+    ></st-toggle>
+  </div>
+}
+
+@if (workspace.activeCollection() && workspace.inheritAuth()) {
+  @let col = workspace.activeCollection()!;
+  <st-divider
+    class="header-group-divider"
+    [label]="'Inherited · ' + col.name"
+    [margin]="false"
+  ></st-divider>
+  @if (col.auth.type !== 'none') {
+    <div class="inherited-fields">
+      <div class="auth-type-row">
+        <span class="st-label">Auth Type</span>
+        <app-var-input
+          size="md"
+          [readonly]="true"
+          [value]="authLabel(col.auth.type)"
+          [resolveContext]="workspace.resolveContext()"
+        ></app-var-input>
+      </div>
+
+      @switch (col.auth.type) {
+        @case ('bearer') {
+          <div class="auth-type-row">
+            <span class="st-label">Bearer Token</span>
+            <app-var-input
+              size="md"
+              [readonly]="true"
+              [value]="col.auth.bearerToken"
+              [resolveContext]="workspace.resolveContext()"
+            ></app-var-input>
+          </div>
+        }
+
+        @case ('basic') {
+          <div class="auth-type-row">
+            <span class="st-label">Username</span>
+            <app-var-input
+              size="md"
+              [readonly]="true"
+              [value]="col.auth.basicUsername"
+              [resolveContext]="workspace.resolveContext()"
+            ></app-var-input>
+          </div>
+          <div class="auth-type-row">
+            <span class="st-label">Password</span>
+            <app-var-input
+              size="md"
+              [readonly]="true"
+              [value]="col.auth.basicPassword"
+              [resolveContext]="workspace.resolveContext()"
+            ></app-var-input>
+          </div>
+        }
+      }
+    </div>
+  } @else {
+    <p class="st-body-xs inherited-empty">No auth configured on {{ col.name }}.</p>
+  }
+} @else {
+  <div class="auth-type-row">
+    <span class="st-label">Auth Type</span>
+    <st-single-select
+      size="sm"
+      [fullWidth]="true"
+      [selected]="workspace.authType()"
+      (selectedChange)="setAuthType($event)"
+    >
+      <st-select-item value="none" text="None">None</st-select-item>
+      <st-select-item value="bearer" text="Bearer Token">Bearer Token</st-select-item>
+      <st-select-item value="basic" text="Basic Auth">Basic Auth</st-select-item>
+    </st-single-select>
+  </div>
+
+  @switch (workspace.authType()) {
+    @case ('bearer') {
+      <app-var-input
+        label="Bearer Token"
+        size="md"
+        [placeholder]="'{{apiToken}}'"
+        [value]="workspace.bearerToken()"
+        [resolveContext]="workspace.resolveContext()"
+        (valueChange)="workspace.bearerToken.set($event); workspace.markDirty()"
+      ></app-var-input>
+    }
+
+    @case ('basic') {
+      <app-var-input
+        label="Username"
+        size="md"
+        [placeholder]="'{{username}}'"
+        [value]="workspace.basicUsername()"
+        [resolveContext]="workspace.resolveContext()"
+        (valueChange)="workspace.basicUsername.set($event); workspace.markDirty()"
+      ></app-var-input>
+      <app-var-input
+        label="Password"
+        size="md"
+        [placeholder]="'{{password}}'"
+        [value]="workspace.basicPassword()"
+        [resolveContext]="workspace.resolveContext()"
+        (valueChange)="workspace.basicPassword.set($event); workspace.markDirty()"
+      ></app-var-input>
+    }
+  }
+}

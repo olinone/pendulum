@@ -1,0 +1,156 @@
+<st-modal-body>
+  <div class="ws-settings-shell">
+    <div class="setting-group">
+      <span class="st-label">Workspace Details</span>
+      <div class="rename-row">
+        <st-input-field
+          class="rename-field"
+          label="Workspace Name"
+          size="sm"
+          [error]="nameError() !== ''"
+          [message]="nameError() || nameSuccess()"
+        >
+          <input
+            type="text"
+            stInput
+            [ngModel]="nameInput()"
+            (ngModelChange)="nameInput.set($event); nameError.set(''); nameSuccess.set('')"
+            (keydown.enter)="saveName()"
+          />
+        </st-input-field>
+        <button
+          stButton
+          variant="secondary"
+          size="sm"
+          type="button"
+          class="save-name-btn"
+          [disabled]="saveNameDisabled()"
+          (click)="saveName()"
+        >
+          {{ savingName() ? 'Saving…' : 'Save Name' }}
+        </button>
+      </div>
+
+      <div class="location-row">
+        <div class="setting-header">
+          <span class="st-label">Location</span>
+          <span class="st-body-xs mono path-val">{{ workspacePath() || '—' }}</span>
+        </div>
+        <button stButton variant="outline" size="sm" type="button" (click)="revealFolder()">
+          <st-icon name="folder" size="sm"></st-icon>
+          Reveal Folder
+        </button>
+      </div>
+    </div>
+
+    <st-divider [margin]="false"></st-divider>
+
+    <div class="setting-group">
+      <span class="st-label">Workspace Security (Saved in Git)</span>
+      <st-toggle
+        size="sm"
+        label="Encrypt preset descriptions in Git"
+        [disabled]="savingSettings()"
+        [checked]="encryptPresetDescriptions()"
+        (checkedChange)="onToggleEncryptDescriptions($event)"
+      ></st-toggle>
+      <span class="st-body-xs setting-desc">
+        Stored in <code>manifest.json</code>. Toggling rewrites <code>presets/*.json</code> to
+        encrypt or decrypt existing descriptions.
+      </span>
+      @if (settingsError()) {
+        <span class="st-body-xs status-error">{{ settingsError() }}</span>
+      }
+    </div>
+
+    <st-divider [margin]="false"></st-divider>
+
+    <div class="setting-group">
+      <span class="st-label">Change Master Password</span>
+      <st-input-field label="Current Password" size="sm">
+        <input
+          [type]="pwRevealed() ? 'text' : 'password'"
+          stInput
+          [ngModel]="currentPassword()"
+          (ngModelChange)="currentPassword.set($event)"
+        />
+        <button
+          suffix
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="pwRevealed() ? 'Hide passwords' : 'Show passwords'"
+          (click)="pwRevealed.set(!pwRevealed())"
+        >
+          <st-icon [name]="pwRevealed() ? 'eye-off' : 'eye'" size="sm"></st-icon>
+        </button>
+      </st-input-field>
+
+      <st-input-field label="New Password" size="sm">
+        <input
+          [type]="pwRevealed() ? 'text' : 'password'"
+          stInput
+          [ngModel]="newPassword()"
+          (ngModelChange)="newPassword.set($event)"
+        />
+      </st-input-field>
+
+      <st-input-field
+        label="Confirm New Password"
+        size="sm"
+        [error]="pwError() !== ''"
+        [message]="pwError() || pwSuccess()"
+      >
+        <input
+          [type]="pwRevealed() ? 'text' : 'password'"
+          stInput
+          [ngModel]="confirmPassword()"
+          (ngModelChange)="confirmPassword.set($event)"
+        />
+      </st-input-field>
+
+      <div class="pw-actions">
+        <button
+          stButton
+          variant="secondary"
+          size="sm"
+          type="button"
+          [disabled]="changingPw()"
+          (click)="changeMasterPassword()"
+        >
+          {{ changingPw() ? 'Re-encrypting…' : 'Update Master Password' }}
+        </button>
+      </div>
+    </div>
+
+    <st-divider [margin]="false"></st-divider>
+
+    <div class="setting-group">
+      <div class="danger-row">
+        <div class="setting-header">
+          <span class="st-label danger-label">Danger Zone</span>
+          <span class="st-body-xs setting-desc">
+            Removes Pendulum files from this folder. Unrelated files such as <code>.git/</code>
+            are kept.
+          </span>
+        </div>
+        <button
+          stButton
+          variant="outline"
+          size="sm"
+          type="button"
+          class="danger-btn"
+          (click)="requestDelete()"
+        >
+          <st-icon name="trash" size="sm"></st-icon>
+          Delete Workspace…
+        </button>
+      </div>
+    </div>
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <button stButton variant="primary" size="md" type="button" (click)="close()">Done</button>
+</st-modal-footer>

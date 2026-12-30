@@ -1,0 +1,208 @@
+<header class="top-bar">
+  <div class="bar-group">
+    <span class="brand-mark">
+      <st-icon name="pendulum" size="md"></st-icon>
+      <span class="brand-title">Pendulum</span>
+    </span>
+    @if (activeWorkspacePath()) {
+      <button
+        stButton
+        variant="outline"
+        size="sm"
+        type="button"
+        class="workspace-menu-btn"
+        [class.has-external-changes]="externalChanges()"
+        [stActionMenuTrigger]="workspaceMenu"
+        aria-label="Workspace menu"
+        [attr.title]="
+          externalChanges()
+            ? 'Workspace files changed on disk — open menu to reload (⌘⇧R)'
+            : activeWorkspacePath()
+        "
+      >
+        <span>{{ activeWorkspaceLabel() }}</span>
+        @if (externalChanges()) {
+          <span class="workspace-dot" aria-hidden="true">•</span>
+        }
+        <st-icon name="expand-up-down" size="xs"></st-icon>
+      </button>
+      <st-action-menu #workspaceMenu placement="bottom-start">
+        <st-action-menu-item (menuItemClicked)="reloadWorkspace.emit()">
+          <st-icon name="refresh" size="sm" area="start"></st-icon>
+          {{ externalChanges() ? 'Reload from Disk (Updated)' : 'Reload from Disk' }}
+        </st-action-menu-item>
+        <st-action-menu-item (menuItemClicked)="revealFolder.emit()">
+          <st-icon name="folder" size="sm" area="start"></st-icon>
+          Reveal Folder
+        </st-action-menu-item>
+        <st-action-menu-item (menuItemClicked)="exportBundle.emit()">
+          <st-icon name="share" size="sm" area="start"></st-icon>
+          Export Bundle…
+        </st-action-menu-item>
+        <st-action-menu-item (menuItemClicked)="workspaceSettings.emit()">
+          <st-icon name="settings" size="sm" area="start"></st-icon>
+          Workspace Settings…
+        </st-action-menu-item>
+        @if (workspaces().length > 0) {
+          <st-action-menu-item [closeMenuOnClick]="false">
+            Switch Workspace
+            <st-action-menu placement="right-start">
+              @for (ws of workspaces(); track ws.path) {
+                <st-action-menu-item
+                  [active]="ws.path === activeWorkspacePath()"
+                  (menuItemClicked)="ws.path !== activeWorkspacePath() && workspaceSelected.emit(ws.path)"
+                >
+                  @if (ws.path === activeWorkspacePath()) {
+                    <st-icon name="check" size="sm" area="start"></st-icon>
+                  }
+                  {{ ws.name }}
+                  @if (ws.isGitRepo) {
+                    <st-icon name="git-branch" size="xs" area="end"></st-icon>
+                  }
+                </st-action-menu-item>
+              }
+            </st-action-menu>
+          </st-action-menu-item>
+        }
+        <st-action-menu-item (menuItemClicked)="newWorkspace.emit()">
+          <st-icon name="plus" size="sm" area="start"></st-icon>
+          Add Workspace…
+        </st-action-menu-item>
+      </st-action-menu>
+      @if (gitStatus(); as git) {
+        @if (git.isRepo) {
+          <button
+            stButton
+            variant="outline"
+            size="sm"
+            type="button"
+            class="git-sync-btn"
+            [class.has-remote-updates]="git.behind > 0"
+            [disabled]="gitBusy()"
+            [stActionMenuTrigger]="gitMenu"
+            aria-label="Git menu"
+            [attr.title]="gitTooltip()"
+          >
+            <st-icon name="git-branch" size="xs"></st-icon>
+            <span>{{ git.branch || 'HEAD' }}</span>
+            @if ((git.changes?.length ?? 0) > 0) {
+              <span>• {{ git.changes!.length }}</span>
+            }
+            @if (git.ahead > 0) {
+              <span>↑{{ git.ahead }}</span>
+            }
+            @if (git.behind > 0) {
+              <span class="git-behind">↓{{ git.behind }}</span>
+            }
+          </button>
+          <st-action-menu #gitMenu placement="bottom-start">
+            <st-action-menu-item (menuItemClicked)="gitCommit.emit()">
+              {{ git.hasRemote ? 'Commit & Push…' : 'Commit…' }}
+              @if ((git.changes?.length ?? 0) > 0) {
+                ({{ git.changes!.length }})
+              }
+            </st-action-menu-item>
+            @if (git.hasRemote && git.ahead > 0 && (git.changes?.length ?? 0) === 0) {
+              <st-action-menu-item (menuItemClicked)="gitPush.emit()">
+                Push (↑{{ git.ahead }})
+              </st-action-menu-item>
+            }
+            @if (git.hasRemote) {
+              <st-action-menu-item (menuItemClicked)="gitPull.emit()">
+                {{ git.behind > 0 ? 'Pull (↓' + git.behind + ')' : 'Pull' }}
+              </st-action-menu-item>
+            }
+            @if (git.hasRemote) {
+              <st-action-menu-item (menuItemClicked)="gitFetch.emit()">
+                Fetch
+              </st-action-menu-item>
+            }
+            @if ((git.branches?.length ?? 0) > 0) {
+              <st-action-menu-item [closeMenuOnClick]="false">
+                Switch Branch
+                <st-action-menu placement="right-start">
+                  @for (b of git.branches!; track b) {
+                    <st-action-menu-item
+                      [active]="b === git.branch"
+                      (menuItemClicked)="b !== git.branch && gitSwitchBranch.emit(b)"
+                    >
+                      @if (b === git.branch) {
+                        <st-icon name="check" size="sm" area="start"></st-icon>
+                      }
+                      {{ b }}
+                    </st-action-menu-item>
+                  }
+                </st-action-menu>
+              </st-action-menu-item>
+            }
+            <st-action-menu-item (menuItemClicked)="gitNewBranch.emit()">
+              New Branch…
+            </st-action-menu-item>
+            @if (deletableBranches().length > 0) {
+              <st-action-menu-item [closeMenuOnClick]="false">
+                Delete Branch
+                <st-action-menu placement="right-start">
+                  @for (b of deletableBranches(); track b) {
+                    <st-action-menu-item (menuItemClicked)="gitDeleteBranch.emit(b)">
+                      {{ b }}
+                    </st-action-menu-item>
+                  }
+                </st-action-menu>
+              </st-action-menu-item>
+            }
+            @if (prunableBranches().length > 0) {
+              <st-action-menu-item (menuItemClicked)="gitPruneBranches.emit()">
+                Clean Up Merged Branches ({{ prunableBranches().length }})
+              </st-action-menu-item>
+            }
+          </st-action-menu>
+        }
+      }
+    }
+    <button
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      aria-label="Lock workspace"
+      title="Lock workspace"
+      (click)="toggleLock.emit()"
+    >
+      <st-icon name="lock" size="sm"></st-icon>
+    </button>
+  </div>
+
+  <div class="bar-group">
+    <span class="st-label">Environment</span>
+    <div class="env-select-wrap">
+      <st-single-select
+        size="sm"
+        placeholder="Environment"
+        [fullWidth]="true"
+        [selected]="activeEnvId()"
+        (selectedChange)="envSelected.emit($event)"
+      >
+        <ng-template stSelectTrigger>
+          @if (activeEnv(); as env) {
+            <span [style.color]="envTextColor(env.color)">{{ env.name }}</span>
+          }
+        </ng-template>
+        @for (env of environments(); track env.id) {
+          <st-select-item [value]="env.id" [text]="env.name">
+            <span [style.color]="envTextColor(env.color)">{{ env.name }}</span>
+          </st-select-item>
+        }
+      </st-single-select>
+    </div>
+    <button
+      stButton
+      variant="outline"
+      size="sm"
+      type="button"
+      aria-label="Edit environments"
+      (click)="editEnvironments.emit()"
+    >
+      <st-icon name="edit" size="sm"></st-icon>
+    </button>
+  </div>
+</header>

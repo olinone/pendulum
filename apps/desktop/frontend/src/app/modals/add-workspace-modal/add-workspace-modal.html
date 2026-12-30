@@ -1,0 +1,56 @@
+<st-modal-body>
+  <div class="add-workspace-shell">
+    <st-segmented-control
+      size="sm"
+      [fullWidth]="true"
+      [value]="mode()"
+      (valueChange)="onModeChange($event)"
+    >
+      <st-segmented-control-item text="New" value="new"></st-segmented-control-item>
+      <st-segmented-control-item text="Open Folder" value="open"></st-segmented-control-item>
+      <st-segmented-control-item text="Clone Git" value="clone"></st-segmented-control-item>
+      <st-segmented-control-item text="Import Bundle" value="import"></st-segmented-control-item>
+    </st-segmented-control>
+
+    @switch (mode()) {
+      @case ('new') {
+        <app-workspace-create-form
+          [initialName]="prefilledName()"
+          [initialLocation]="prefilledLocation()"
+          [notice]="clonedNotice()"
+          (created)="onWorkspaceCreated($event)"
+        ></app-workspace-create-form>
+      }
+      @case ('open') {
+        <app-workspace-open-form (opened)="onWorkspaceOpened()"></app-workspace-open-form>
+      }
+      @case ('clone') {
+        <app-workspace-clone-form
+          (opened)="onWorkspaceOpened()"
+          (emptyRepoCloned)="onEmptyRepoCloned($event)"
+        ></app-workspace-clone-form>
+      }
+      @case ('import') {
+        <app-workspace-import-bundle-form
+          (imported)="onWorkspaceCreated($event)"
+        ></app-workspace-import-bundle-form>
+      }
+    }
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <st-button-group justification="end">
+    <button stButton variant="secondary" size="md" type="button" (click)="cancel()">Cancel</button>
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [disabled]="submitDisabled()"
+      (click)="submit()"
+    >
+      {{ submitLabel() }}
+    </button>
+  </st-button-group>
+</st-modal-footer>

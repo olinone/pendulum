@@ -1,0 +1,214 @@
+<section class="response-pane" aria-label="Response and Sent Request">
+  <div class="response-header">
+    <app-response-history-menu
+      [entries]="workspace.activeRequestHistory()"
+      [activeHistoryId]="execution.activeHistoryId()"
+      [sending]="execution.sending()"
+      [formattedElapsed]="execution.formattedElapsed()"
+      [responseStatus]="execution.responseStatus()"
+      [responseStatusTheme]="execution.responseStatusTheme()"
+      [responseTiming]="execution.responseTiming()"
+      [responseSize]="execution.responseSize()"
+      [activeEntry]="workspace.activeHistoryEntry()"
+      (selectEntry)="selectHistoryEntry($event)"
+    ></app-response-history-menu>
+
+    <button
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      [stActionMenuTrigger]="respMenu"
+      aria-label="Export or copy"
+    >
+      <st-icon name="share" size="sm"></st-icon>
+    </button>
+    <st-action-menu #respMenu placement="bottom-end">
+      <st-action-menu-item (menuItemClicked)="copyAsCurl.emit()">
+        <st-icon name="clipboard" area="start"></st-icon>
+        {{ execution.curlCopied() ? 'Copied cURL' : 'Copy as cURL' }}
+      </st-action-menu-item>
+      @if (execution.responseRawBody()) {
+        <st-action-menu-item (menuItemClicked)="execution.copyResponseBody()">
+          <st-icon name="clipboard" area="start"></st-icon>
+          Copy Response Body
+        </st-action-menu-item>
+      }
+      @if (execution.responseRawBody()) {
+        <st-action-menu-item (menuItemClicked)="execution.saveResponseToFile()">
+          <st-icon name="download" area="start"></st-icon>
+          Save Response to File…
+        </st-action-menu-item>
+      }
+    </st-action-menu>
+  </div>
+
+  <st-tabs>
+    <st-tab-item
+      text="Body"
+      [selected]="execution.responseTab() === 'body'"
+      (selectionChanged)="execution.responseTab.set('body')"
+    ></st-tab-item>
+    <st-tab-item
+      text="Headers"
+      [badge]="execution.responseHeaders().length"
+      [selected]="execution.responseTab() === 'headers'"
+      (selectionChanged)="execution.responseTab.set('headers')"
+    ></st-tab-item>
+    <st-tab-item
+      text="Cookies"
+      [badge]="execution.responseCookies().length"
+      [selected]="execution.responseTab() === 'cookies'"
+      (selectionChanged)="execution.responseTab.set('cookies')"
+    ></st-tab-item>
+    <st-tab-item
+      text="Request Sent"
+      [selected]="execution.responseTab() === 'request'"
+      (selectionChanged)="execution.responseTab.set('request')"
+    ></st-tab-item>
+  </st-tabs>
+
+  <div class="response-body">
+    @if (execution.sending()) {
+      <div class="response-sending-state" role="status" aria-live="polite">
+        <st-spinner size="md"></st-spinner>
+        <div class="sending-heading">
+          <span class="st-body-bold">Sending request…</span>
+          <span class="sending-timer tabular-metric">{{ execution.formattedElapsed() }}</span>
+        </div>
+        @if (execution.sendingUrl()) {
+          <div class="sending-target">
+            <span class="method-label" [style.color]="methodColor(execution.sendingMethod())">
+              {{ execution.sendingMethod() }}
+            </span>
+            <span class="sending-url">{{ execution.sendingUrl() }}</span>
+          </div>
+        }
+        <button
+          stButton
+          variant="outline"
+          size="sm"
+          type="button"
+          [disabled]="execution.canceling()"
+          (click)="execution.cancelActiveRequest()"
+        >
+          {{ execution.canceling() ? 'Canceling…' : 'Cancel' }}
+        </button>
+      </div>
+    } @else if (isEmpty()) {
+      <div class="response-empty-state">
+        <st-message-state
+          header="No response yet"
+          subtitle="Click Send or press ⌘↵ to run this request."
+        ></st-message-state>
+      </div>
+    } @else {
+      @switch (execution.responseTab()) {
+        @case ('body') {
+          <div class="body-controls">
+            <st-segmented-control
+              size="sm"
+              [value]="execution.responseFormat()"
+              (valueChange)="execution.responseFormat.set($any($event))"
+            >
+              <st-segmented-control-item text="Pretty" value="pretty"></st-segmented-control-item>
+              <st-segmented-control-item text="Raw" value="raw"></st-segmented-control-item>
+              <st-segmented-control-item text="Table" value="table"></st-segmented-control-item>
+            </st-segmented-control>
+          </div>
+          @if (execution.responseFormat() === 'table') {
+            <app-response-table
+              [rawBody]="execution.responseRawBody()"
+              (switchFormat)="execution.responseFormat.set($event)"
+            ></app-response-table>
+          } @else {
+            <app-code-editor
+              [value]="execution.responseDisplayBody()"
+              [mode]="execution.responseFormat() === 'pretty' ? 'json' : 'raw'"
+              [readOnly]="true"
+            ></app-code-editor>
+          }
+        }
+        @case ('headers') {
+          @if (execution.responseHeaders().length === 0) {
+            <p class="st-body-s">No response headers yet.</p>
+          } @else {
+            <table class="info-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="st-label">Header</th>
+                  <th scope="col" class="st-label">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (h of execution.responseHeaders(); track h.key) {
+                  <tr>
+                    <td class="info-key">{{ h.key }}</td>
+                    <td class="info-val">{{ h.value }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+        @case ('cookies') {
+          @if (execution.responseCookies().length === 0) {
+            <p class="st-body-s">No cookies returned in this response.</p>
+          } @else {
+            <table class="info-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="st-label">Name</th>
+                  <th scope="col" class="st-label">Value</th>
+                  <th scope="col" class="st-label">Attributes</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of execution.responseCookies(); track c.name) {
+                  <tr>
+                    <td class="info-key">{{ c.name }}</td>
+                    <td class="info-val">{{ c.value }}</td>
+                    <td class="st-body-xs">{{ c.attrs }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+        @case ('request') {
+          @if (execution.sentRequest(); as sent) {
+            <div class="sent-request-summary">
+              <div class="sent-line">
+                <span class="method-label" [style.color]="methodColor(sent.method)">
+                  {{ sent.method }}
+                </span>
+                <span class="info-val">{{ sent.url }}</span>
+              </div>
+
+              @if (execution.sentRequestHeaders().length > 0) {
+                <span class="st-label">Request Headers</span>
+                <table class="info-table">
+                  <tbody>
+                    @for (h of execution.sentRequestHeaders(); track h.key) {
+                      <tr>
+                        <td class="info-key">{{ h.key }}</td>
+                        <td class="info-val">{{ h.value }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+
+              @if (sent.body) {
+                <span class="st-label">Request Body</span>
+                <app-code-editor [value]="sent.body" mode="json" [readOnly]="true"></app-code-editor>
+              }
+            </div>
+          } @else {
+            <p class="st-body-s">Send a request to inspect what was sent.</p>
+          }
+        }
+      }
+    }
+  </div>
+</section>

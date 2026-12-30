@@ -1,0 +1,51 @@
+<div class="options-form">
+  @if (workspace.activeCollection(); as col) {
+    <div class="inherit-toggle-row">
+      <st-toggle
+        size="sm"
+        [label]="'Inherit from ' + col.name"
+        [checked]="workspace.inheritOptions()"
+        (checkedChange)="workspace.inheritOptions.set($event); workspace.markDirty()"
+      ></st-toggle>
+    </div>
+
+    @if (
+      workspace.inheritOptions() &&
+      (col.timeoutMs || col.insecureSkipVerify || col.customCaPath)
+    ) {
+      <st-divider
+        class="header-group-divider"
+        [label]="'Inherited · ' + col.name"
+        [margin]="false"
+      ></st-divider>
+      <p class="st-body-xs inherited-summary-text">{{ inheritedDefaultsSummary(col) }}</p>
+      <st-divider class="header-group-divider" label="Request" [margin]="false"></st-divider>
+    }
+  }
+
+  <st-input-field label="Timeout (ms)" size="sm">
+    <input
+      type="number"
+      stInput
+      placeholder="90000"
+      [ngModel]="workspace.timeoutMs()"
+      (ngModelChange)="workspace.timeoutMs.set($event); workspace.markDirty()"
+    />
+  </st-input-field>
+
+  <st-toggle
+    label="Skip TLS certificate verification"
+    [checked]="workspace.insecureSkipVerify()"
+    (checkedChange)="workspace.insecureSkipVerify.set($event); workspace.markDirty()"
+  ></st-toggle>
+
+  <st-input-field label="Custom CA Certificate Path (PEM)" size="sm">
+    <input
+      type="text"
+      stInput
+      placeholder="/path/to/custom-ca.pem"
+      [ngModel]="workspace.customCaPath()"
+      (ngModelChange)="workspace.customCaPath.set($event); workspace.markDirty()"
+    />
+  </st-input-field>
+</div>

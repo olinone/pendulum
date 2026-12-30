@@ -1,0 +1,133 @@
+<div class="drawer-section">
+  <st-segmented-control
+    size="sm"
+    [fullWidth]="true"
+    [value]="activeTab()"
+    (valueChange)="activeTab.set($any($event))"
+  >
+    <st-segmented-control-item text="Environments" value="environments"></st-segmented-control-item>
+    <st-segmented-control-item text="Globals" value="globals"></st-segmented-control-item>
+  </st-segmented-control>
+
+  @if (activeTab() === 'environments') {
+    <div class="var-row-top">
+      <div class="url-field-wrap">
+        <st-single-select
+          placeholder="Select environment"
+          [fullWidth]="true"
+          [selected]="workspace.editingEnv()?.id"
+          (selectedChange)="setEditingEnv($event)"
+        >
+          <ng-template stSelectTrigger>
+            @if (workspace.editingEnv(); as env) {
+              <span [style.color]="envTextColor(env.color)">{{ env.name }}</span>
+            }
+          </ng-template>
+          @for (env of workspace.environments(); track env.id) {
+            <st-select-item [value]="env.id" [text]="env.name">
+              <span [style.color]="envTextColor(env.color)">{{ env.name }}</span>
+            </st-select-item>
+          }
+        </st-single-select>
+      </div>
+      <button
+        stButton
+        variant="secondary"
+        size="md"
+        type="button"
+        aria-label="New environment"
+        (click)="workspace.addEnvironment()"
+      >
+        +
+      </button>
+    </div>
+
+    @if (workspace.editingEnv(); as env) {
+      <div class="env-meta-row">
+        <st-input-field size="sm">
+          <input
+            type="text"
+            stInput
+            aria-label="Environment name"
+            placeholder="Environment name"
+            [(ngModel)]="env.name"
+            (ngModelChange)="bumpVars()"
+          />
+        </st-input-field>
+
+        <button
+          type="button"
+          class="color-swatch"
+          aria-label="Pick environment color"
+          [attr.aria-expanded]="colorPickerOpen()"
+          [style.background-color]="envSwatchColor(env.color)"
+          [stOverlay]="colorPalette"
+          [overlayOpen]="colorPickerOpen()"
+          (overlayOpenChange)="colorPickerOpen.set($event)"
+          overlayPlacement="bottom-end"
+          (click)="colorPickerOpen.set(!colorPickerOpen())"
+        ></button>
+
+        <ng-template #colorPalette>
+          <st-card class="color-popover-card" variant="elevated" [padding]="true">
+            <div class="color-grid" role="radiogroup" aria-label="Environment color">
+              @for (c of envColors; track c.value) {
+                <button
+                  type="button"
+                  class="color-swatch"
+                  role="radio"
+                  [attr.aria-label]="c.label"
+                  [attr.aria-checked]="env.color === c.value"
+                  [class.selected]="env.color === c.value"
+                  [style.background-color]="c.swatchVar"
+                  (click)="setColor(c.value)"
+                >
+                  @if (env.color === c.value) {
+                    <st-icon name="check" size="xs"></st-icon>
+                  }
+                </button>
+              }
+            </div>
+          </st-card>
+        </ng-template>
+
+        <button
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          aria-label="Delete environment"
+          [disabled]="workspace.environments().length <= 1"
+          (click)="workspace.deleteEditingEnvironment()"
+        >
+          <st-icon name="close" size="sm"></st-icon>
+        </button>
+      </div>
+
+      <st-divider [margin]="true"></st-divider>
+      <span class="st-label">Variables</span>
+
+      <app-kv-editor
+        [rows]="env.variables"
+        [showEnabled]="false"
+        [showSecret]="true"
+        [showHeader]="true"
+        keyPlaceholder="Name"
+        valuePlaceholder="Value"
+        [resolveContext]="workspace.resolveContext()"
+        (rowsChange)="workspace.setEditingEnvVars($event)"
+      ></app-kv-editor>
+    }
+  } @else {
+    <app-kv-editor
+      [rows]="workspace.globalVariables()"
+      [showEnabled]="false"
+      [showSecret]="true"
+      [showHeader]="true"
+      keyPlaceholder="Name"
+      valuePlaceholder="Value"
+      [resolveContext]="workspace.resolveContext()"
+      (rowsChange)="workspace.setGlobalVars($event)"
+    ></app-kv-editor>
+  }
+</div>

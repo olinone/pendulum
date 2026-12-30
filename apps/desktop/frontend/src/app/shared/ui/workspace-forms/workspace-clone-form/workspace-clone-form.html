@@ -1,0 +1,73 @@
+<div class="workspace-form">
+  <p class="st-body-s form-desc">Clone a Git repository and open its Pendulum workspace.</p>
+
+  <st-input-field label="Repository URL" size="md">
+    <input
+      type="text"
+      stInput
+      placeholder="https://github.com/org/repo.git"
+      [ngModel]="repoUrl()"
+      (ngModelChange)="onRepoUrlChange($event)"
+      (keydown.enter)="submit()"
+    />
+  </st-input-field>
+
+  <div class="location-row">
+    <st-input-field
+      class="location-input"
+      label="Destination Folder"
+      size="md"
+      [error]="error() !== ''"
+      [message]="error()"
+    >
+      <input
+        type="text"
+        stInput
+        placeholder="/path/to/destination"
+        [ngModel]="cloneLocation()"
+        (ngModelChange)="onCloneLocationChange($event)"
+        (keydown.enter)="submit()"
+      />
+    </st-input-field>
+    <button
+      stButton
+      variant="outline"
+      size="md"
+      type="button"
+      [disabled]="busy()"
+      (click)="browseCloneFolder()"
+    >
+      Browse…
+    </button>
+  </div>
+
+  @if (clonedWorkspaces().length > 1) {
+    <st-single-select
+      label="Select Workspace"
+      size="md"
+      [fullWidth]="true"
+      [selected]="selectedClonedWorkspace()"
+      (selectedChange)="onSelectClonedWorkspace($event)"
+    >
+      @for (ws of clonedWorkspaces(); track ws.path) {
+        <st-select-item [value]="ws.path" [text]="ws.name">
+          {{ ws.name }}
+        </st-select-item>
+      }
+    </st-single-select>
+  }
+
+  @if (showSubmitButton()) {
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [fullWidth]="true"
+      [disabled]="submitDisabled()"
+      (click)="submit()"
+    >
+      {{ submitLabel() }}
+    </button>
+  }
+</div>

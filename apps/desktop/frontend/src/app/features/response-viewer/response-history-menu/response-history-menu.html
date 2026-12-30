@@ -1,0 +1,92 @@
+<button
+  stButton
+  variant="outline"
+  size="md"
+  type="button"
+  class="history-trigger-btn"
+  [disabled]="sending() || entries().length === 0"
+  [stOverlay]="historyPanel"
+  [(overlayOpen)]="menuOpen"
+  overlayPlacement="bottom-start"
+  [overlayOffset]="6"
+  [overlayFitViewport]="true"
+  [attr.aria-expanded]="menuOpen()"
+  aria-haspopup="menu"
+  aria-label="Response run history"
+  (click)="toggleMenu()"
+>
+  @if (sending()) {
+    <span class="history-trigger-row">
+      <st-spinner size="xs"></st-spinner>
+      <span class="trigger-label">Sending…</span>
+      <span class="history-trigger-time tabular-metric">{{ formattedElapsed() }}</span>
+    </span>
+  } @else if (showEmptyPlaceholder()) {
+    <span class="history-trigger-row">
+      <span class="trigger-placeholder">No response yet</span>
+      <st-icon name="expand-up-down" size="xs" class="trigger-chevron"></st-icon>
+    </span>
+  } @else {
+    <span class="history-trigger-row">
+      @if (responseStatusTheme(); as statusTheme) {
+        <st-tag size="sm" [stTheme]="statusTheme" class="tabular-metric">
+          {{ responseStatus() }}
+        </st-tag>
+      } @else {
+        <st-tag size="sm" class="tabular-metric">{{ responseStatus() }}</st-tag>
+      }
+      <span class="history-trigger-meta tabular-metric">{{ responseTiming() }}</span>
+      <span class="history-trigger-meta tabular-metric">{{ responseSize() }}</span>
+      @if (activeTimestampLabel(); as tsLabel) {
+        <span class="history-trigger-time tabular-metric">{{ tsLabel }}</span>
+      }
+      <st-icon name="expand-up-down" size="xs" class="trigger-chevron"></st-icon>
+    </span>
+  }
+</button>
+
+<ng-template #historyPanel>
+  <div class="history-overlay-panel" role="menu" aria-label="Response run history">
+    @for (group of groups(); track group.bucket) {
+      <st-divider
+        class="history-group-divider"
+        [label]="group.label"
+        [margin]="false"
+      ></st-divider>
+      @for (h of group.entries; track h.id) {
+        <button
+          type="button"
+          role="menuitemradio"
+          class="history-option-btn"
+          [class.is-active]="h.id === activeHistoryId()"
+          [attr.aria-checked]="h.id === activeHistoryId()"
+          (click)="onSelect(h)"
+        >
+          @if (h.id === activeHistoryId()) {
+            <st-icon name="check" size="sm" class="check-icon"></st-icon>
+          } @else {
+            <span class="check-spacer" aria-hidden="true"></span>
+          }
+          <span class="history-option-row">
+            @if (statusThemeForCode(h.status, !!h.error); as hTheme) {
+              <st-tag size="sm" [stTheme]="hTheme" class="tabular-metric">
+                {{ h.error ? 'ERR' : h.status }}
+              </st-tag>
+            } @else {
+              <st-tag size="sm" class="tabular-metric">
+                {{ h.error ? 'ERR' : h.status }}
+              </st-tag>
+            }
+            <span class="history-option-meta tabular-metric">{{ h.durationMs }} ms</span>
+            <span class="history-option-meta tabular-metric">
+              {{ h.error ? '—' : formatBytes(h.sizeBytes) }}
+            </span>
+            <span class="history-option-time tabular-metric">
+              {{ formatEntryTime(h.timestamp, group.bucket) }}
+            </span>
+          </span>
+        </button>
+      }
+    }
+  </div>
+</ng-template>

@@ -1,0 +1,132 @@
+@if (parsed().kind !== 'tree') {
+  <div class="table-fallback">
+    <st-message-state
+      header="Table view requires JSON"
+      [subtitle]="fallbackSubtitle()"
+      primaryActionText="Switch to Pretty"
+      secondaryActionText="View Raw"
+      (primaryAction)="switchFormat.emit('pretty')"
+      (secondaryAction)="switchFormat.emit('raw')"
+    ></st-message-state>
+  </div>
+} @else {
+  <div class="table-shell">
+    <div class="table-toolbar">
+      <st-input-field class="filter-field" size="sm">
+        <input
+          type="text"
+          stInput
+          aria-label="Filter JSON keys or values"
+          placeholder="Filter keys or values…"
+          [ngModel]="filterQuery()"
+          (ngModelChange)="filterQuery.set($event)"
+        />
+      </st-input-field>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="filterQuery().trim() !== ''"
+        (click)="expandAll()"
+      >
+        Expand all
+      </button>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="filterQuery().trim() !== ''"
+        (click)="collapseAll()"
+      >
+        Collapse all
+      </button>
+      <span class="match-count st-body-xs tabular-metric">{{ matchCountLabel() }}</span>
+    </div>
+
+    <div class="tree-scroll">
+      <table class="json-tree-table">
+        <thead>
+          <tr>
+            <th scope="col" class="st-label key-col">Key</th>
+            <th scope="col" class="st-label">Value</th>
+            <th scope="col" class="st-label action-col">
+              <span class="sr-only">Copy</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (displayedRows().length === 0) {
+            <tr>
+              <td colspan="3" class="st-body-s empty-filter-row">
+                No keys or values match "{{ filterQuery() }}".
+              </td>
+            </tr>
+          } @else {
+            @for (row of displayedRows(); track row.node.path) {
+              <tr class="tree-row" [class.is-matched]="row.matched">
+                <td class="key-cell">
+                  <div class="key-wrap" [style.padding-left.px]="row.node.depth * 16">
+                    @if (row.node.expandable) {
+                      <button
+                        type="button"
+                        class="tree-toggle-btn"
+                        [attr.aria-expanded]="row.expanded"
+                        [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.node.key"
+                        (click)="toggleNode(row.node.path)"
+                      >
+                        <st-icon
+                          [name]="row.expanded ? 'arrow-down' : 'arrow-right'"
+                          size="xs"
+                          class="chevron-icon"
+                        ></st-icon>
+                        <span class="node-key">{{ row.node.key }}</span>
+                      </button>
+                    } @else {
+                      <span class="leaf-spacer" aria-hidden="true"></span>
+                      <span class="node-key">{{ row.node.key }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="val-cell">
+                  <span [class]="'node-val val-' + row.node.valueType">
+                    {{ row.node.displayValue }}
+                  </span>
+                </td>
+                <td class="action-cell">
+                  <button
+                    stButton
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    class="copy-row-btn"
+                    [attr.aria-label]="
+                      copiedPath() === row.node.path
+                        ? 'Copied ' + row.node.key
+                        : 'Copy ' + row.node.key
+                    "
+                    (click)="copyNodeValue(row.node)"
+                  >
+                    <st-icon
+                      [name]="copiedPath() === row.node.path ? 'check' : 'clipboard'"
+                      class="xs"
+                    ></st-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (hasMoreRows()) {
+      <div class="show-more-bar">
+        <button stButton variant="outline" size="sm" type="button" (click)="showMore()">
+          Show more ({{ visibleRows().length - displayedRows().length }} remaining)
+        </button>
+      </div>
+    }
+  </div>
+}

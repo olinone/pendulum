@@ -1,0 +1,192 @@
+<div class="lock-shell">
+  <header class="lock-header">
+    <span class="brand-mark">
+      <st-icon name="pendulum" size="md"></st-icon>
+      <span class="brand-title">Pendulum</span>
+    </span>
+    <button
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      aria-label="Settings"
+      stSimpleTooltip="Settings"
+      (click)="openSettings.emit()"
+    >
+      <st-icon name="settings" class="sm"></st-icon>
+    </button>
+  </header>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <main class="lock-main">
+    <div class="lock-stage">
+      <div class="lock-card-wrap">
+        <st-card class="lock-card" variant="flat" [padding]="true">
+          <div class="lock-card-body">
+            <div class="lock-heading">
+              <h1 class="lock-title">Workspace Locked</h1>
+              <p class="st-body-s">
+                Enter your workspace password to decrypt collections, environments, and secret
+                variables.
+              </p>
+            </div>
+
+            @if (workspaces().length > 1 || workspaceCounts() || isGitRepo()) {
+              <div class="workspace-field-group">
+                @if (workspaces().length > 1) {
+                  <st-single-select
+                    label="Workspace"
+                    size="md"
+                    [fullWidth]="true"
+                    [selected]="workspacePath()"
+                    (selectedChange)="onSwitchWorkspace($event)"
+                  >
+                    @for (ws of workspaces(); track ws.path) {
+                      <st-select-item [value]="ws.path" [text]="ws.name">
+                        <span class="workspace-select-option">
+                          <span>{{ ws.name }}</span>
+                          @if (ws.isGitRepo) {
+                            <st-icon
+                              name="git-branch"
+                              size="xs"
+                              class="workspace-option-git"
+                            ></st-icon>
+                          }
+                        </span>
+                      </st-select-item>
+                    }
+                  </st-single-select>
+                }
+                @if (workspaceCounts() || isGitRepo()) {
+                  <div class="st-body-xs workspace-meta">
+                    @if (workspaceCounts(); as counts) {
+                      <span class="workspace-counts">{{ countsSummary(counts) }}</span>
+                    }
+                    @if (isGitRepo()) {
+                      <span
+                        class="workspace-git-badge"
+                        [attr.title]="'Git repository' + (gitBranch() ? ' (' + gitBranch() + ')' : '')"
+                      >
+                        <st-icon name="git-branch" size="xs"></st-icon>
+                        <span>{{ gitBranch() || 'Git' }}</span>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            <st-input-field
+              label="Master Password"
+              size="md"
+              [error]="error() !== ''"
+              [message]="error()"
+            >
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                stInput
+                placeholder="Enter workspace password"
+                [ngModel]="password()"
+                (ngModelChange)="password.set($event); error.set('')"
+                (keydown.enter)="submit()"
+              />
+              <button
+                suffix
+                stButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                (click)="showPassword.set(!showPassword())"
+              >
+                <st-icon [name]="showPassword() ? 'eye-off' : 'eye'" size="sm"></st-icon>
+              </button>
+            </st-input-field>
+
+            <div class="unlock-action-row">
+              @if (initialized()) {
+                <button
+                  stButton
+                  variant="ghost"
+                  stTheme="danger"
+                  size="md"
+                  type="button"
+                  aria-label="Delete workspace"
+                  stSimpleTooltip="Delete workspace"
+                  [disabled]="busy()"
+                  (click)="confirmDelete()"
+                >
+                  <st-icon name="trash" class="sm"></st-icon>
+                </button>
+              }
+              <button
+                class="unlock-submit-btn"
+                stButton
+                variant="primary"
+                size="md"
+                type="button"
+                [disabled]="busy() || password().trim() === ''"
+                (click)="submit()"
+              >
+                {{ busy() ? 'Decrypting...' : 'Unlock Workspace' }}
+              </button>
+            </div>
+          </div>
+        </st-card>
+      </div>
+
+      <aside class="lock-side-actions">
+        <span class="st-label side-actions-label">Other options</span>
+        <button
+          class="side-action-btn"
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [disabled]="busy()"
+          (click)="openAddWorkspaceModal('new')"
+        >
+          <st-icon name="plus" class="sm"></st-icon>
+          New Workspace
+        </button>
+        <button
+          class="side-action-btn"
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [disabled]="busy()"
+          (click)="openExistingFolder()"
+        >
+          <st-icon name="folder" class="sm"></st-icon>
+          Open Folder…
+        </button>
+        <button
+          class="side-action-btn"
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [disabled]="busy()"
+          (click)="openAddWorkspaceModal('clone')"
+        >
+          <st-icon name="git-branch" class="sm"></st-icon>
+          Clone Git…
+        </button>
+        <button
+          class="side-action-btn"
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [disabled]="busy()"
+          (click)="openAddWorkspaceModal('import')"
+        >
+          <st-icon name="download" class="sm"></st-icon>
+          Import Bundle…
+        </button>
+      </aside>
+    </div>
+  </main>
+</div>

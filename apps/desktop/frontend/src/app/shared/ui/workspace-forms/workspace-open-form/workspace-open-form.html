@@ -1,0 +1,48 @@
+<div class="workspace-form">
+  <p class="st-body-s form-desc">
+    Open an existing Pendulum workspace folder on disk (for example, a cloned Git repo).
+  </p>
+
+  <div class="location-row">
+    <st-input-field
+      class="location-input"
+      label="Location"
+      size="md"
+      [error]="error() !== ''"
+      [message]="error()"
+    >
+      <input
+        type="text"
+        stInput
+        placeholder="/path/to/workspace"
+        [ngModel]="openLocation()"
+        (ngModelChange)="openLocation.set($event); error.set('')"
+        (keydown.enter)="submit()"
+      />
+    </st-input-field>
+    <button
+      stButton
+      variant="outline"
+      size="md"
+      type="button"
+      [disabled]="busy()"
+      (click)="browseOpenFolder()"
+    >
+      Browse…
+    </button>
+  </div>
+
+  @if (showSubmitButton()) {
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [fullWidth]="true"
+      [disabled]="submitDisabled()"
+      (click)="submit()"
+    >
+      {{ busy() ? 'Opening…' : 'Open Workspace' }}
+    </button>
+  }
+</div>

@@ -1,0 +1,108 @@
+<div class="settings-panel">
+  <div class="about-header">
+    <st-icon name="pendulum" size="lg" class="about-icon"></st-icon>
+    <span class="about-title">Pendulum</span>
+    <st-tag size="md" stTheme="brand" class="tabular-metric">
+      {{ appInfo()?.version || fallbackVersion }}
+    </st-tag>
+  </div>
+  <p class="st-body-s setting-desc">
+    Local, secure, Git-friendly REST client with encrypted secrets and companion CLI.
+  </p>
+
+  <div class="about-grid">
+    <span class="st-label">Runtime</span>
+    <span class="st-body-xs mono">{{ appInfo()?.goVersion || '—' }}</span>
+
+    <span class="st-label">Platform</span>
+    <span class="st-body-xs mono">
+      {{ appInfo() ? appInfo()!.os + '/' + appInfo()!.arch : '—' }}
+    </span>
+
+    <span class="st-label">Config Directory</span>
+    <span class="st-body-xs mono path-val">{{ appInfo()?.configDir || '—' }}</span>
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="setting-row-between">
+    <div class="setting-header">
+      <span class="st-label">Updates</span>
+      <span class="st-body-xs setting-desc">
+        {{ updateResult()?.message || 'Check GitHub Releases for newer versions.' }}
+      </span>
+    </div>
+    <button
+      stButton
+      variant="outline"
+      size="sm"
+      type="button"
+      [disabled]="checkingUpdates()"
+      (click)="checkForUpdates.emit()"
+    >
+      {{ checkingUpdates() ? 'Checking…' : 'Check for Updates' }}
+    </button>
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="diagnostics-section">
+    <div class="setting-header">
+      <span class="st-label">Diagnostics &amp; Support</span>
+      <span class="st-body-xs setting-desc">
+        Local logs and crash reports stay on your machine and never include vault secrets.
+      </span>
+    </div>
+
+    @if (diagnostics()?.hasPreviousCrash) {
+      <div class="crash-banner">
+        <div class="crash-banner-header">
+          <st-tag size="sm" stTheme="danger">Previous crash captured</st-tag>
+          <button
+            stButton
+            variant="ghost"
+            size="sm"
+            type="button"
+            [disabled]="dismissingCrash()"
+            (click)="dismissCrash.emit()"
+          >
+            {{ dismissingCrash() ? 'Dismissing…' : 'Dismiss' }}
+          </button>
+        </div>
+        @if (diagnostics()?.previousCrashPreview) {
+          <pre class="crash-preview">{{ diagnostics()!.previousCrashPreview }}</pre>
+        }
+      </div>
+    }
+
+    <div class="diag-actions">
+      <button
+        stButton
+        variant="outline"
+        size="sm"
+        type="button"
+        (click)="copyDiagnostics.emit()"
+      >
+        {{ copiedDiagnostics() ? 'Copied' : 'Copy Diagnostics' }}
+      </button>
+      <button
+        stButton
+        variant="outline"
+        size="sm"
+        type="button"
+        (click)="revealLogs.emit()"
+      >
+        Open Logs Folder
+      </button>
+      <button
+        stButton
+        variant="outline"
+        size="sm"
+        type="button"
+        (click)="reportIssue.emit()"
+      >
+        Report Issue
+      </button>
+    </div>
+  </div>
+</div>

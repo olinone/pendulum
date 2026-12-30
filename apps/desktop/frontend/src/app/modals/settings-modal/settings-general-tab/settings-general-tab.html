@@ -1,0 +1,139 @@
+<div class="settings-panel">
+  <div class="setting-group">
+    <div class="setting-header">
+      <span class="st-label">Appearance</span>
+      <span class="st-body-xs setting-desc">
+        Choose light, dark, or match your system appearance.
+      </span>
+    </div>
+    <st-segmented-control
+      size="sm"
+      [fullWidth]="true"
+      [value]="theme()"
+      (valueChange)="themeChange.emit($event)"
+    >
+      <st-segmented-control-item text="System" value="SYSTEM"></st-segmented-control-item>
+      <st-segmented-control-item text="Light" value="LIGHT"></st-segmented-control-item>
+      <st-segmented-control-item text="Dark" value="DARK"></st-segmented-control-item>
+    </st-segmented-control>
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="setting-group">
+    <st-input-field
+      label="History Retention Cap"
+      size="sm"
+      message="Number of recent HTTP runs kept per workspace (10–5000)."
+    >
+      <input
+        type="number"
+        stInput
+        min="10"
+        max="5000"
+        [ngModel]="historyCap()"
+        (ngModelChange)="historyCapChange.emit($event)"
+        (blur)="historyCapBlur.emit()"
+      />
+    </st-input-field>
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="setting-group">
+    <st-toggle
+      label="Mask secrets & use variable placeholders in Copy as cURL"
+      [checked]="curlMaskSecrets()"
+      (checkedChange)="curlMaskSecretsChange.emit($event)"
+    ></st-toggle>
+    <span class="st-body-xs setting-desc">
+      When enabled, Copy as cURL preserves {{ '{{var}}' }} tokens and redacts Authorization/Cookie
+      headers instead of copying raw secret values.
+    </span>
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="setting-group">
+    <st-toggle
+      label="Redact secret variables & auth headers in Response and Request Sent"
+      [checked]="redactResponseAndSent()"
+      (checkedChange)="redactResponseAndSentChange.emit($event)"
+    ></st-toggle>
+    <span class="st-body-xs setting-desc">
+      When disabled, live responses, Request Sent, and AES-256-GCM encrypted history keep raw values
+      so you can compare runs. CLI output always stays redacted.
+    </span>
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="setting-group">
+    <div class="setting-row-between">
+      <div class="setting-header">
+        <span class="st-label">Companion CLI (<code>pendulum</code>)</span>
+        <span class="st-body-xs setting-desc">
+          {{ cliStatus()?.message || 'Checking...' }}
+        </span>
+      </div>
+      @if (cliStatus(); as cli) {
+        @if (cli.installed && !cli.managedByOs) {
+          <button
+            stButton
+            variant="outline"
+            size="sm"
+            type="button"
+            [disabled]="cliBusy()"
+            (click)="uninstallCLI.emit()"
+          >
+            {{ cliBusy() ? 'Removing…' : 'Uninstall CLI' }}
+          </button>
+        } @else if (!cli.installed && cli.canInstall) {
+          <button
+            stButton
+            variant="outline"
+            size="sm"
+            type="button"
+            [disabled]="cliBusy()"
+            (click)="installCLI.emit()"
+          >
+            {{ cliBusy() ? 'Installing…' : 'Install CLI' }}
+          </button>
+        } @else {
+          <st-tag size="sm">{{ cli.installed ? 'Installed' : 'Unavailable' }}</st-tag>
+        }
+      }
+    </div>
+    @if (cliError()) {
+      <span class="st-body-xs status-error">{{ cliError() }}</span>
+    }
+  </div>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <div class="setting-group">
+    <div class="setting-row-between">
+      <div class="setting-header">
+        <span class="st-label">Reset App</span>
+        <span class="st-body-xs setting-desc">
+          Resets preferences, clears history, and unregisters workspaces to return to onboarding.
+          Folders on disk are kept.
+        </span>
+      </div>
+      <button
+        stButton
+        variant="outline"
+        stTheme="danger"
+        size="sm"
+        type="button"
+        [disabled]="resetBusy()"
+        (click)="resetApp.emit()"
+      >
+        {{ resetBusy() ? 'Resetting…' : 'Reset App…' }}
+      </button>
+    </div>
+    @if (resetError()) {
+      <span class="st-body-xs status-error">{{ resetError() }}</span>
+    }
+  </div>
+</div>

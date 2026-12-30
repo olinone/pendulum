@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.options-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+  max-width: 420px;
+}
+
+.inherit-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-3);
+  margin-bottom: var(--st-space-1);
+}
+
+.inherited-summary-text {
+  margin: 0;
+  color: var(--st-color-text-secondary);
+}

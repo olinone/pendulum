@@ -1,0 +1,252 @@
+<div class="onboarding-shell">
+  <header class="onboarding-header">
+    <span class="brand-mark">
+      <st-icon name="pendulum" size="md"></st-icon>
+      <span class="brand-title">Pendulum</span>
+    </span>
+  </header>
+
+  <st-divider [margin]="false"></st-divider>
+
+  <main class="onboarding-main">
+    <div class="onboarding-container">
+      <div class="stepper-wrap">
+        <st-stepper size="sm" [currentStep]="stepperIndex()">
+          <st-step label="Get started"></st-step>
+          <st-step label="Workspace"></st-step>
+          @if (showCliStep()) {
+            <st-step label="CLI (Optional)"></st-step>
+          }
+        </st-stepper>
+      </div>
+
+      @switch (step()) {
+        @case ('choose') {
+          <div class="welcome-heading">
+            <h1 class="welcome-title">Welcome to Pendulum</h1>
+            <p class="st-body-s welcome-subtitle">
+              Git-friendly API workspaces with locally encrypted secrets.
+            </p>
+          </div>
+
+          <div class="choice-grid">
+            <st-card
+              class="choice-card"
+              variant="flat"
+              [selectable]="true"
+              [padding]="true"
+              (click)="enterCreate()"
+              (keydown.enter)="enterCreate()"
+              (keydown.space)="$event.preventDefault(); enterCreate()"
+            >
+              <div class="choice-card-body">
+                <st-icon name="plus" size="md" class="choice-icon"></st-icon>
+                <h2 class="choice-title">Create a Workspace</h2>
+                <p class="st-body-xs choice-desc">
+                  Start fresh with a local folder and a master password.
+                </p>
+              </div>
+            </st-card>
+
+            <st-card
+              class="choice-card"
+              variant="flat"
+              [selectable]="true"
+              [padding]="true"
+              (click)="enterClone()"
+              (keydown.enter)="enterClone()"
+              (keydown.space)="$event.preventDefault(); enterClone()"
+            >
+              <div class="choice-card-body">
+                <st-icon name="git-branch" size="md" class="choice-icon"></st-icon>
+                <h2 class="choice-title">Clone from Git</h2>
+                <p class="st-body-xs choice-desc">
+                  Clone an existing team repository and open its workspace.
+                </p>
+              </div>
+            </st-card>
+
+            <st-card
+              class="choice-card"
+              variant="flat"
+              [selectable]="true"
+              [padding]="true"
+              (click)="openExistingFolder()"
+              (keydown.enter)="openExistingFolder()"
+              (keydown.space)="$event.preventDefault(); openExistingFolder()"
+            >
+              <div class="choice-card-body">
+                <st-icon name="folder" size="md" class="choice-icon"></st-icon>
+                <h2 class="choice-title">Open Existing Folder</h2>
+                <p class="st-body-xs choice-desc">
+                  Open a Pendulum workspace folder already on this computer.
+                </p>
+              </div>
+            </st-card>
+
+            <st-card
+              class="choice-card"
+              variant="flat"
+              [selectable]="true"
+              [padding]="true"
+              (click)="enterImport()"
+              (keydown.enter)="enterImport()"
+              (keydown.space)="$event.preventDefault(); enterImport()"
+            >
+              <div class="choice-card-body">
+                <st-icon name="download" size="md" class="choice-icon"></st-icon>
+                <h2 class="choice-title">Import Bundle</h2>
+                <p class="st-body-xs choice-desc">
+                  Create a workspace from an exported .pendulum.json or .pendulum.enc.json file.
+                </p>
+              </div>
+            </st-card>
+          </div>
+
+          @if (error()) {
+            <p class="st-body-xs error-text">{{ error() }}</p>
+          }
+        }
+
+        @case ('create') {
+          <div class="setup-wrap">
+            <button
+              stButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="back-btn"
+              (click)="goBack()"
+            >
+              ← Back
+            </button>
+
+            <st-card class="setup-card" variant="flat" [padding]="true">
+              <div class="setup-card-body">
+                <h1 class="setup-title">Create a Workspace</h1>
+                <app-workspace-create-form
+                  [initialName]="prefilledName()"
+                  [initialLocation]="prefilledLocation()"
+                  [notice]="clonedNotice()"
+                  [showSubmitButton]="true"
+                  (created)="onWorkspaceCreated($event)"
+                ></app-workspace-create-form>
+              </div>
+            </st-card>
+          </div>
+        }
+
+        @case ('clone') {
+          <div class="setup-wrap">
+            <button
+              stButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="back-btn"
+              (click)="goBack()"
+            >
+              ← Back
+            </button>
+
+            <st-card class="setup-card" variant="flat" [padding]="true">
+              <div class="setup-card-body">
+                <h1 class="setup-title">Clone from Git</h1>
+                <app-workspace-clone-form
+                  [showSubmitButton]="true"
+                  (opened)="onWorkspaceOpened()"
+                  (emptyRepoCloned)="onEmptyRepoCloned($event)"
+                ></app-workspace-clone-form>
+              </div>
+            </st-card>
+          </div>
+        }
+
+        @case ('import') {
+          <div class="setup-wrap">
+            <button
+              stButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="back-btn"
+              (click)="goBack()"
+            >
+              ← Back
+            </button>
+
+            <st-card class="setup-card" variant="flat" [padding]="true">
+              <div class="setup-card-body">
+                <h1 class="setup-title">Import Pendulum Bundle</h1>
+                <app-workspace-import-bundle-form
+                  [showSubmitButton]="true"
+                  (imported)="onWorkspaceCreated($event)"
+                ></app-workspace-import-bundle-form>
+              </div>
+            </st-card>
+          </div>
+        }
+
+        @case ('cli') {
+          <div class="setup-wrap">
+            <st-card class="setup-card" variant="flat" [padding]="true">
+              <div class="setup-card-body">
+                <div class="setup-heading">
+                  <h1 class="setup-title">Install Pendulum CLI</h1>
+                  <p class="st-body-s setup-subtitle">
+                    Run requests from your terminal, scripts, or CI using the
+                    <code>pendulum</code> command. You can always install or remove it later in
+                    Settings.
+                  </p>
+                </div>
+
+                @if (cliError()) {
+                  <p class="st-body-xs error-text">{{ cliError() }}</p>
+                }
+                @if (cliInstalled() && cliMessage()) {
+                  <p class="st-body-s cli-success">{{ cliMessage() }}</p>
+                }
+
+                @if (!cliInstalled()) {
+                  <button
+                    stButton
+                    variant="primary"
+                    size="md"
+                    [fullWidth]="true"
+                    type="button"
+                    [disabled]="cliBusy()"
+                    (click)="installCLI()"
+                  >
+                    {{ cliBusy() ? 'Installing…' : 'Install pendulum CLI' }}
+                  </button>
+                  <button
+                    stButton
+                    variant="ghost"
+                    size="sm"
+                    [fullWidth]="true"
+                    type="button"
+                    [disabled]="cliBusy()"
+                    (click)="completeOnboarding()"
+                  >
+                    Skip for now
+                  </button>
+                } @else {
+                  <button
+                    stButton
+                    variant="primary"
+                    size="md"
+                    [fullWidth]="true"
+                    type="button"
+                    (click)="completeOnboarding()"
+                  >
+                    Continue to Pendulum
+                  </button>
+                }
+              </div>
+            </st-card>
+          </div>
+        }
+      }
+    </div>
+  </main>
+</div>

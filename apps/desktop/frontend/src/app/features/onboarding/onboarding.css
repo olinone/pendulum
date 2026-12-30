@@ -1,0 +1,160 @@
+.onboarding-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: var(--st-color-bg-default);
+}
+
+.onboarding-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--st-space-3) var(--st-space-4);
+  background-color: var(--st-color-bg-subtle);
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-2);
+  color: var(--st-color-accent-default);
+}
+
+.brand-title {
+  font-family: 'Red Hat Text', 'Radio Canada Big', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--st-color-text-primary);
+}
+
+.onboarding-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--st-space-6);
+  overflow-y: auto;
+}
+
+.onboarding-container {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--st-space-6);
+}
+
+.stepper-wrap {
+  width: 100%;
+  max-width: 440px;
+}
+
+.welcome-heading {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-1);
+}
+
+.welcome-title,
+.setup-title {
+  margin: 0;
+  font-family: 'Red Hat Text', 'Radio Canada Big', sans-serif;
+  font-weight: 700;
+  color: var(--st-color-text-primary);
+}
+
+.welcome-title {
+  font-size: 24px;
+}
+
+.setup-title {
+  font-size: 20px;
+}
+
+.welcome-subtitle,
+.setup-subtitle {
+  margin: 0;
+  color: var(--st-color-text-secondary);
+}
+
+.choice-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--st-space-3);
+}
+
+.choice-card {
+  display: block;
+}
+
+.choice-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-2);
+  padding: var(--st-space-2);
+}
+
+.choice-icon {
+  color: var(--st-color-accent-default);
+}
+
+.choice-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--st-color-text-primary);
+}
+
+.choice-desc {
+  margin: 0;
+  color: var(--st-color-text-secondary);
+}
+
+.setup-wrap {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-2);
+}
+
+.back-btn {
+  align-self: flex-start;
+}
+
+.setup-card {
+  display: block;
+}
+
+.setup-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-4);
+  padding: var(--st-space-2);
+}
+
+.setup-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-1);
+}
+
+.error-text {
+  margin: 0;
+  color: var(--st-color-feedback-error-text);
+}
+
+.cli-success {
+  margin: 0;
+  color: var(--st-color-feedback-success-text);
+}
+
+@media (max-width: 720px) {
+  .choice-grid {
+    grid-template-columns: 1fr;
+  }
+}

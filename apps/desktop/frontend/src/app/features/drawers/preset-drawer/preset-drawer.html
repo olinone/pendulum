@@ -1,0 +1,83 @@
+<div class="drawer-section">
+  @if (workspace.editingPreset(); as p) {
+    <div class="preset-meta-row">
+      <st-input-field size="sm">
+        <input
+          type="text"
+          stInput
+          aria-label="Preset name"
+          placeholder="Preset name"
+          [(ngModel)]="p.name"
+          (ngModelChange)="bumpVars()"
+        />
+      </st-input-field>
+
+      <st-single-select
+        size="sm"
+        placeholder="Inherit env"
+        [fullWidth]="true"
+        [selected]="p.envOverride"
+        (selectedChange)="workspace.setPresetEnvOverride($event)"
+      >
+        <ng-template stSelectTrigger>
+          @if (workspace.envById(p.envOverride); as env) {
+            <span [style.color]="envTextColor(env.color)">{{ env.name }}</span>
+          } @else {
+            <span>Inherit env</span>
+          }
+        </ng-template>
+        <st-select-item value="" text="Inherit env">Inherit env</st-select-item>
+        @for (env of workspace.environments(); track env.id) {
+          <st-select-item [value]="env.id" [text]="env.name">
+            <span [style.color]="envTextColor(env.color)">{{ env.name }}</span>
+          </st-select-item>
+        }
+      </st-single-select>
+
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        aria-label="Delete preset"
+        (click)="onDeleteClick()"
+      >
+        <st-icon name="trash" size="sm"></st-icon>
+      </button>
+    </div>
+
+    <st-input-field
+      size="sm"
+      label="Description"
+      [message]="
+        workspace.encryptPresetDescriptions()
+          ? 'Encrypted in Git (Workspace Settings).'
+          : 'Stored in plaintext in Git — avoid putting secrets here (can be encrypted in Workspace Settings).'
+      "
+    >
+      <textarea
+        stInput
+        stAutoResize
+        [minimumRows]="2"
+        [maximumRows]="6"
+        placeholder="Describe what this preset is for..."
+        [(ngModel)]="p.description"
+        (ngModelChange)="bumpVars()"
+      ></textarea>
+    </st-input-field>
+
+    <st-divider [margin]="true"></st-divider>
+    <span class="st-label">Variables</span>
+
+    <app-kv-editor
+      [rows]="p.variables"
+      [showEnabled]="false"
+      [showSecret]="true"
+      [showHeader]="true"
+      keyPlaceholder="Name"
+      valuePlaceholder="Value"
+      [resolveContext]="workspace.resolveContext()"
+      (rowsChange)="workspace.setEditingPresetVars($event)"
+    ></app-kv-editor>
+  }
+</div>

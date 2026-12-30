@@ -1,0 +1,26 @@
+<div class="body-controls">
+  <st-toggle
+    size="sm"
+    label="Send body"
+    [checked]="workspace.bodyEnabled()"
+    (checkedChange)="workspace.bodyEnabled.set($event); workspace.markDirty()"
+  ></st-toggle>
+  @if (workspace.bodyEnabled()) {
+    <st-segmented-control
+      size="sm"
+      [value]="workspace.bodyMode()"
+      (valueChange)="workspace.bodyMode.set($any($event)); workspace.markDirty()"
+    >
+      <st-segmented-control-item text="JSON" value="json"></st-segmented-control-item>
+      <st-segmented-control-item text="Raw" value="raw"></st-segmented-control-item>
+    </st-segmented-control>
+  }
+</div>
+@if (workspace.bodyEnabled()) {
+  <app-code-editor
+    [value]="workspace.bodyText()"
+    [mode]="workspace.bodyMode()"
+    [resolveContext]="workspace.resolveContext()"
+    (valueChange)="workspace.bodyText.set($event); workspace.markDirty()"
+  ></app-code-editor>
+}

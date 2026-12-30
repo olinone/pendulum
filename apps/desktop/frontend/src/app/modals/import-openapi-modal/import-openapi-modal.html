@@ -1,0 +1,149 @@
+<st-modal-body>
+  <div class="oas-form">
+    <p class="st-body-s desc">
+      @if (collectionId()) {
+        Sync this collection with an updated Swagger 2.0 or OpenAPI 3.x spec. Local presets,
+        auth, custom headers, and {{ '{{var}}' }} bindings are preserved.
+      } @else {
+        Import a Swagger 2.0 or OpenAPI 3.0/3.1/3.2 specification from a local JSON/YAML file,
+        remote URL, or pasted content.
+      }
+    </p>
+
+    <st-segmented-control
+      size="sm"
+      [fullWidth]="true"
+      [value]="inputMode()"
+      (valueChange)="setInputMode($event)"
+    >
+      <st-segmented-control-item text="File / URL" value="source"></st-segmented-control-item>
+      <st-segmented-control-item text="Paste Spec" value="paste"></st-segmented-control-item>
+    </st-segmented-control>
+
+    @if (inputMode() === 'source') {
+      <div class="source-row">
+        <div class="source-input-wrap">
+          <st-input-field label="Spec File Path or URL" size="sm">
+            <input
+              type="text"
+              stInput
+              placeholder="https://api.example.com/openapi.json or /path/to/spec.yaml"
+              [ngModel]="source()"
+              (ngModelChange)="source.set($event); error.set(''); preview.set(null)"
+            />
+          </st-input-field>
+        </div>
+        <button
+          stButton
+          variant="outline"
+          size="sm"
+          type="button"
+          class="browse-btn"
+          (click)="browseFile()"
+        >
+          Browse…
+        </button>
+      </div>
+
+      <st-input-field label="Authorization Header (optional, for private URLs)" size="sm">
+        <input
+          type="text"
+          stInput
+          placeholder="Bearer ..."
+          [ngModel]="authHeader()"
+          (ngModelChange)="authHeader.set($event)"
+        />
+      </st-input-field>
+    } @else {
+      <div class="spec-textarea-wrap">
+        <label class="st-label" for="openapi-paste-input">OpenAPI / Swagger JSON or YAML</label>
+        <textarea
+          id="openapi-paste-input"
+          class="spec-textarea"
+          rows="8"
+          placeholder="openapi: 3.0.3&#10;info:&#10;  title: My API&#10;  version: '1.0.0'"
+          [ngModel]="rawSpec()"
+          (ngModelChange)="rawSpec.set($event); error.set(''); preview.set(null)"
+        ></textarea>
+      </div>
+    }
+
+    @if (error()) {
+      <span class="st-body-xs error-text">{{ error() }}</span>
+    }
+
+    @if (preview(); as res) {
+      <st-divider [margin]="false"></st-divider>
+      @if (res.notModified) {
+        <div class="summary-row">
+          <st-tag size="sm" stTheme="success">Up to Date</st-tag>
+          <span class="st-body-xs desc">Spec has not changed since the last sync (304).</span>
+        </div>
+      } @else {
+        <div class="summary-row">
+          <span class="st-label"> {{ res.collectionName }} (v{{ res.specVersion }}) </span>
+          <st-tag size="sm" stTheme="success">+{{ res.diff.added?.length || 0 }} Added</st-tag>
+          <st-tag size="sm" stTheme="info">~{{ res.diff.updated?.length || 0 }} Updated</st-tag>
+          @if ((res.diff.lossyOrOrphaned?.length || 0) > 0) {
+            <st-tag size="sm" stTheme="warning">
+              !{{ res.diff.lossyOrOrphaned?.length }} Will Be Lost / Orphaned
+            </st-tag>
+          }
+        </div>
+
+        <div class="diff-list">
+          @for (item of res.diff.added || []; track item.method + item.path + $index) {
+            <div class="diff-row">
+              <st-tag size="sm" stTheme="success">ADD</st-tag>
+              <span class="diff-sig">{{ item.method }} {{ item.path }}</span>
+              <span class="diff-reason st-body-xs">{{ item.reason }}</span>
+            </div>
+          }
+          @for (item of res.diff.updated || []; track item.method + item.path + $index) {
+            <div class="diff-row">
+              <st-tag size="sm" stTheme="info">UPD</st-tag>
+              <span class="diff-sig">{{ item.method }} {{ item.path }}</span>
+              <span class="diff-reason st-body-xs">{{ item.reason }}</span>
+            </div>
+          }
+          @for (item of res.diff.lossyOrOrphaned || []; track item.method + item.path + $index) {
+            <div class="diff-row">
+              <st-tag size="sm" stTheme="warning">WARN</st-tag>
+              <span class="diff-sig">{{ item.method }} {{ item.path }}</span>
+              <span class="diff-reason st-body-xs">{{ item.reason }}</span>
+            </div>
+          }
+          @if (totalChanges(res.diff.added, res.diff.updated, res.diff.lossyOrOrphaned) === 0) {
+            <span class="st-body-xs desc">No differences detected.</span>
+          }
+        </div>
+      }
+    }
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <st-button-group>
+    <button stButton variant="ghost" size="md" type="button" (click)="cancel()">Cancel</button>
+    <button
+      stButton
+      variant="outline"
+      size="md"
+      type="button"
+      [disabled]="loading() || !hasActiveInput()"
+      (click)="previewDiff()"
+    >
+      {{ loading() ? 'Loading…' : 'Preview Diff' }}
+    </button>
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [disabled]="loading() || !hasActiveInput()"
+      (click)="apply()"
+    >
+      {{ collectionId() ? 'Apply Sync' : 'Import' }}
+    </button>
+  </st-button-group>
+</st-modal-footer>

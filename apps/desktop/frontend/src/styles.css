@@ -1,0 +1,170 @@
+@import 'ngx-strata/style';
+
+/* Pendulum theme tokens */
+:root {
+  --st-color-bg-default: #f5fafa;
+  --st-color-bg-subtle: #ebf4f3;
+  --st-color-bg-raised: #ffffff;
+  --st-color-bg-overlay: #ffffff;
+  --st-color-bg-inverse: #1e2e2c;
+  --st-color-bg-disabled: #dceae8;
+
+  --st-color-border-subtle: #dceae8;
+  --st-color-border-default: #c2d8d6;
+  --st-color-border-strong: #7d9b98;
+  --st-border: var(--st-color-border-default);
+  --st-border-muted: var(--st-color-border-default);
+  --st-border-faded: var(--st-color-border-subtle);
+
+  --st-color-text-primary: #111c1b;
+  --st-color-text-secondary: #455d5b;
+  --st-color-text-tertiary: #6b8280;
+  --st-color-text-inverse: #e8f4f2;
+  --st-color-text-on-accent: #ffffff;
+
+  --st-color-accent-default: #0d7a72;
+  --st-color-accent-hover: #095e58;
+  --st-color-accent-active: #095e58;
+  --st-color-accent-subtle: #d6f0ed;
+  --st-color-accent-text: #095e58;
+
+  --st-color-input-default: #ffffff;
+  --st-color-input-hover: #ebf4f3;
+  --st-color-input-disabled: #dceae8;
+
+  --st-color-control-bg: #e1efed;
+  --st-color-control-bg-hover: #d2e6e4;
+  --st-color-control-bg-active: #c2d8d6;
+  --st-color-control-text: #111c1b;
+  --st-color-control-primary-bg: #0d7a72;
+  --st-color-control-primary-bg-hover: #095e58;
+  --st-color-control-primary-text: #ffffff;
+
+  --cm-tok-property: #0d7a72;
+  --cm-tok-string: #111c1b;
+  --cm-tok-number: #b45309;
+  --cm-tok-bool: #7e22ce;
+  --cm-tok-null: #58706e;
+  --cm-tok-punctuation: #7d9b98;
+  --cm-tok-comment: #6b8280;
+  --cm-tok-invalid: #dc2626;
+
+  --st-font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --st-border-radius-sm: 4px;
+  --st-border-radius-md: 6px;
+  --st-border-radius-lg: 8px;
+}
+
+:root[data-theme='dark'] {
+  --st-color-bg-default: #0b1312;
+  --st-color-bg-subtle: #121e1d;
+  --st-color-bg-raised: #080f0e;
+  --st-color-bg-overlay: #192826;
+  --st-color-bg-inverse: #dceae8;
+  --st-color-bg-disabled: #142120;
+
+  --st-color-border-subtle: #1b2c2a;
+  --st-color-border-default: #243836;
+  --st-color-border-strong: #46615e;
+  --st-border: var(--st-color-border-default);
+  --st-border-muted: var(--st-color-border-default);
+  --st-border-faded: var(--st-color-border-subtle);
+
+  --st-color-text-primary: #e8f4f2;
+  --st-color-text-secondary: #9bb7b3;
+  --st-color-text-tertiary: #6c8783;
+  --st-color-text-inverse: #111c1b;
+  --st-color-text-on-accent: #071514;
+
+  --st-color-accent-default: #2cc4b5;
+  --st-color-accent-hover: #7ce6db;
+  --st-color-accent-active: #7ce6db;
+  --st-color-accent-subtle: rgba(44, 196, 181, 0.16);
+  --st-color-accent-text: #7ce6db;
+
+  --st-color-input-default: #080f0e;
+  --st-color-input-hover: #142120;
+  --st-color-input-disabled: #121e1d;
+
+  --st-color-control-bg: #142120;
+  --st-color-control-bg-hover: #1e312f;
+  --st-color-control-bg-active: #243836;
+  --st-color-control-text: #e8f4f2;
+  --st-color-control-primary-bg: #2cc4b5;
+  --st-color-control-primary-bg-hover: #7ce6db;
+  --st-color-control-primary-text: #071514;
+
+  --cm-tok-property: #2cc4b5;
+  --cm-tok-string: #e8f4f2;
+  --cm-tok-number: #f59e0b;
+  --cm-tok-bool: #c084fc;
+  --cm-tok-null: #73918d;
+  --cm-tok-punctuation: #4b6966;
+  --cm-tok-comment: #5c7a76;
+  --cm-tok-invalid: #f87171;
+}
+
+st-segmented-control {
+  --st-segmented-control-border-color: var(--st-color-border-default);
+  --st-color-bg-raised: var(--st-color-control-bg);
+  --st-color-control-primary-bg: var(--st-color-input-default);
+  --st-color-control-primary-text: var(--st-color-accent-text);
+  --st-color-text-primary: var(--st-color-text-secondary);
+}
+
+[stButton] st-icon.xs {
+  --st-icon-size: var(--st-icon-size-xs) !important;
+}
+
+[stButton] st-icon.sm {
+  --st-icon-size: var(--st-icon-size-sm) !important;
+}
+
+st-split-button.full-width {
+  display: flex;
+  width: 100%;
+}
+
+st-split-button.full-width .st-split-button-primary {
+  flex: 1;
+}
+
+st-divider.header-group-divider .divider-line-with-text {
+  margin: 0;
+}
+
+st-sidemenu-item-group > .st-sidemenu-item::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: url('/assets/icons/folder.svg') no-repeat center / contain;
+  mask: url('/assets/icons/folder.svg') no-repeat center / contain;
+}
+
+* {
+  font-family: 'Radio Canada Big', 'Inter', sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable='true'],
+pre,
+code,
+.cm-editor,
+.cm-content,
+.selectable-text {
+  user-select: text;
+  -webkit-user-select: text;
+}

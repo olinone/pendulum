@@ -1,0 +1,94 @@
+<st-modal-body>
+  <div class="settings-shell">
+    <st-tabs>
+      <st-tab-item
+        text="General"
+        [selected]="activeTab() === 'general'"
+        (selectionChanged)="activeTab.set('general')"
+      ></st-tab-item>
+      <st-tab-item
+        text="Network"
+        [selected]="activeTab() === 'network'"
+        (selectionChanged)="activeTab.set('network')"
+      ></st-tab-item>
+      <st-tab-item
+        text="Security & Git"
+        [selected]="activeTab() === 'security'"
+        (selectionChanged)="activeTab.set('security')"
+      ></st-tab-item>
+      <st-tab-item
+        text="About"
+        [selected]="activeTab() === 'about'"
+        (selectionChanged)="activeTab.set('about')"
+      ></st-tab-item>
+    </st-tabs>
+
+    @switch (activeTab()) {
+      @case ('general') {
+        <app-settings-general-tab
+          [theme]="theme()"
+          [historyCap]="historyCap()"
+          [curlMaskSecrets]="curlMaskSecrets()"
+          [redactResponseAndSent]="redactResponseAndSent()"
+          [cliStatus]="cliStatus()"
+          [cliBusy]="cliBusy()"
+          [cliError]="cliError()"
+          [resetBusy]="resetBusy()"
+          [resetError]="resetError()"
+          (themeChange)="onThemeChange($event)"
+          (historyCapChange)="historyCap.set($event)"
+          (historyCapBlur)="persistSettings()"
+          (curlMaskSecretsChange)="curlMaskSecrets.set($event); persistSettings()"
+          (redactResponseAndSentChange)="redactResponseAndSent.set($event); persistSettings()"
+          (installCLI)="installCLI()"
+          (uninstallCLI)="uninstallCLI()"
+          (resetApp)="confirmResetApp()"
+        ></app-settings-general-tab>
+      }
+      @case ('network') {
+        <app-settings-network-tab
+          [proxyMode]="proxyMode()"
+          [proxyUrl]="proxyUrl()"
+          [proxyUsername]="proxyUsername()"
+          [proxyPassword]="proxyPassword()"
+          [proxyBypass]="proxyBypass()"
+          (proxyModeChange)="proxyMode.set($event); persistSettings()"
+          (proxyUrlChange)="proxyUrl.set($event)"
+          (proxyUsernameChange)="proxyUsername.set($event)"
+          (proxyPasswordChange)="proxyPassword.set($event)"
+          (proxyBypassChange)="proxyBypass.set($event)"
+          (proxyFieldBlur)="persistSettings()"
+        ></app-settings-network-tab>
+      }
+      @case ('security') {
+        <app-settings-security-tab
+          [autoLockMinutes]="autoLockMinutes()"
+          [gitAutoBranchOnMain]="gitAutoBranchOnMain()"
+          [gitAutoOpenPR]="gitAutoOpenPR()"
+          (autoLockChange)="onAutoLockChange($event)"
+          (gitAutoBranchOnMainChange)="gitAutoBranchOnMain.set($event); persistSettings()"
+          (gitAutoOpenPRChange)="gitAutoOpenPR.set($event); persistSettings()"
+        ></app-settings-security-tab>
+      }
+      @case ('about') {
+        <app-settings-about-tab
+          [appInfo]="appInfo()"
+          [updateResult]="updateResult()"
+          [checkingUpdates]="checkingUpdates()"
+          [diagnostics]="diagnostics()"
+          [copiedDiagnostics]="copiedDiagnostics()"
+          [dismissingCrash]="dismissingCrash()"
+          (checkForUpdates)="checkForUpdates()"
+          (copyDiagnostics)="copyDiagnostics()"
+          (revealLogs)="revealLogs()"
+          (reportIssue)="reportIssue()"
+          (dismissCrash)="dismissCrash()"
+        ></app-settings-about-tab>
+      }
+    }
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <button stButton variant="primary" size="md" type="button" (click)="close()">Done</button>
+</st-modal-footer>

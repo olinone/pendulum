@@ -1,0 +1,172 @@
+<div class="drawer-section">
+  @if (workspace.editingCollection(); as col) {
+    <div class="collection-meta-row">
+      <st-input-field size="sm">
+        <input
+          type="text"
+          stInput
+          aria-label="Collection name"
+          placeholder="Collection name"
+          [(ngModel)]="col.name"
+          (ngModelChange)="bumpVars()"
+        />
+      </st-input-field>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        aria-label="Export collection bundle"
+        (click)="exportBundle.emit(col.id)"
+      >
+        <st-icon name="share" size="sm"></st-icon>
+      </button>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        aria-label="Delete collection"
+        (click)="deleteCollection.emit(col.id)"
+      >
+        <st-icon name="trash" size="sm"></st-icon>
+      </button>
+    </div>
+
+    @if (col.source; as src) {
+      <div class="openapi-source-row">
+        <span class="st-body-xs openapi-source-label" [title]="src.location || 'Pasted spec'">
+          OpenAPI {{ src.specVersion || '' }} · {{ src.location || 'Pasted spec' }}
+        </span>
+        <button
+          stButton
+          variant="outline"
+          size="sm"
+          type="button"
+          (click)="syncOpenAPI.emit({ collectionId: col.id, location: src.location })"
+        >
+          Sync
+        </button>
+      </div>
+    }
+
+    <st-segmented-control
+      size="sm"
+      [fullWidth]="true"
+      [value]="activeTab()"
+      (valueChange)="activeTab.set($any($event))"
+    >
+      <st-segmented-control-item text="Vars" value="variables"></st-segmented-control-item>
+      <st-segmented-control-item text="Headers" value="headers"></st-segmented-control-item>
+      <st-segmented-control-item text="Auth" value="auth"></st-segmented-control-item>
+      <st-segmented-control-item text="Options" value="options"></st-segmented-control-item>
+    </st-segmented-control>
+
+    @switch (activeTab()) {
+      @case ('variables') {
+        <app-kv-editor
+          [rows]="col.variables"
+          [showEnabled]="false"
+          [showSecret]="true"
+          [showHeader]="true"
+          keyPlaceholder="Name"
+          valuePlaceholder="Value"
+          [resolveContext]="workspace.resolveContext()"
+          (rowsChange)="workspace.setEditingCollectionVars($event)"
+        ></app-kv-editor>
+      }
+
+      @case ('headers') {
+        <app-kv-editor
+          [rows]="col.headers"
+          [showEnabled]="true"
+          [keyVarInput]="true"
+          keyPlaceholder="Header"
+          valuePlaceholder="Value"
+          [resolveContext]="workspace.resolveContext()"
+          (rowsChange)="workspace.setEditingCollectionHeaders($event)"
+        ></app-kv-editor>
+      }
+
+      @case ('auth') {
+        <div class="options-form">
+          <div class="auth-type-row">
+            <span class="st-label">Auth Type</span>
+            <st-single-select
+              size="sm"
+              [fullWidth]="true"
+              [selected]="col.auth.type"
+              (selectedChange)="setAuthType($event)"
+            >
+              <st-select-item value="none" text="None">None</st-select-item>
+              <st-select-item value="bearer" text="Bearer Token">Bearer Token</st-select-item>
+              <st-select-item value="basic" text="Basic Auth">Basic Auth</st-select-item>
+            </st-single-select>
+          </div>
+
+          @switch (col.auth.type) {
+            @case ('bearer') {
+              <app-var-input
+                label="Bearer Token"
+                size="md"
+                [placeholder]="'{{apiToken}}'"
+                [value]="col.auth.bearerToken"
+                [resolveContext]="workspace.resolveContext()"
+                (valueChange)="col.auth.bearerToken = $event; bumpVars()"
+              ></app-var-input>
+            }
+
+            @case ('basic') {
+              <app-var-input
+                label="Username"
+                size="md"
+                [placeholder]="'{{username}}'"
+                [value]="col.auth.basicUsername"
+                [resolveContext]="workspace.resolveContext()"
+                (valueChange)="col.auth.basicUsername = $event; bumpVars()"
+              ></app-var-input>
+              <app-var-input
+                label="Password"
+                size="md"
+                [placeholder]="'{{password}}'"
+                [value]="col.auth.basicPassword"
+                [resolveContext]="workspace.resolveContext()"
+                (valueChange)="col.auth.basicPassword = $event; bumpVars()"
+              ></app-var-input>
+            }
+          }
+        </div>
+      }
+
+      @case ('options') {
+        <div class="options-form">
+          <st-input-field label="Timeout (ms)" size="sm">
+            <input
+              type="number"
+              stInput
+              placeholder="90000"
+              [(ngModel)]="col.timeoutMs"
+              (ngModelChange)="bumpVars()"
+            />
+          </st-input-field>
+
+          <st-toggle
+            label="Skip TLS certificate verification"
+            [(checked)]="col.insecureSkipVerify"
+            (checkedChange)="bumpVars()"
+          ></st-toggle>
+
+          <st-input-field label="Custom CA Certificate Path (PEM)" size="sm">
+            <input
+              type="text"
+              stInput
+              placeholder="/path/to/custom-ca.pem"
+              [(ngModel)]="col.customCaPath"
+              (ngModelChange)="bumpVars()"
+            />
+          </st-input-field>
+        </div>
+      }
+    }
+  }
+</div>

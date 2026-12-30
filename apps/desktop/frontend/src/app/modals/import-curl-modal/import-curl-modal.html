@@ -1,0 +1,55 @@
+<st-modal-body>
+  <div class="curl-form">
+    <p class="st-body-s desc">
+      Paste a cURL command to create a new request with its method, URL, params, headers,
+      Bearer token, and body pre-filled.
+    </p>
+
+    @if (collections().length > 0) {
+      <st-single-select
+        label="Target Collection"
+        size="sm"
+        placeholder="Ungrouped"
+        [fullWidth]="true"
+        [selected]="collectionId()"
+        (selectedChange)="setCollection($event)"
+      >
+        <st-select-item value="" text="Ungrouped">Ungrouped</st-select-item>
+        @for (c of collections(); track c.id) {
+          <st-select-item [value]="c.id" [text]="c.name">{{ c.name }}</st-select-item>
+        }
+      </st-single-select>
+    }
+
+    <div class="curl-textarea-wrap">
+      <label class="st-label" for="curl-input">cURL Command</label>
+      <textarea
+        id="curl-input"
+        class="curl-textarea"
+        rows="7"
+        placeholder="curl -X POST 'https://api.example.com/v1/items' -H 'Authorization: Bearer ...' -d '{&quot;ok&quot;:true}'"
+        [ngModel]="curlCommand()"
+        (ngModelChange)="curlCommand.set($event); error.set('')"
+      ></textarea>
+      @if (error()) {
+        <span class="st-body-xs error-text">{{ error() }}</span>
+      }
+    </div>
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <st-button-group>
+    <button stButton variant="ghost" size="md" type="button" (click)="cancel()">Cancel</button>
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [disabled]="importing() || !curlCommand().trim()"
+      (click)="submit()"
+    >
+      {{ importing() ? 'Importing…' : 'Import Request' }}
+    </button>
+  </st-button-group>
+</st-modal-footer>

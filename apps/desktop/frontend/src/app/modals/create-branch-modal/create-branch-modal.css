@@ -1,0 +1,10 @@
+.branch-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+}
+
+.muted {
+  color: var(--st-color-text-secondary);
+  margin: 0;
+}

@@ -1,0 +1,121 @@
+<div
+  class="var-input-root"
+  [class.size-sm]="size() === 'sm'"
+  [class.size-lg]="size() === 'lg'"
+  [class.has-suffix]="secret()"
+  [class.is-readonly]="readonly()"
+  (mouseleave)="hovered.set(null)"
+>
+  @if (readonly()) {
+    <div #highlightLayer class="var-readonly-display" (mousemove)="onMouseMove($event)">
+      @for (seg of segments(); track $index) {
+        @if (seg.token; as tok) {
+          <span [attr.data-seg-index]="$index" [class]="'var-token scope-' + tok.scopeKind">{{
+            seg.text
+          }}</span>
+        } @else {
+          <span>{{ seg.text }}</span>
+        }
+      }
+    </div>
+  } @else {
+    <st-input-field [size]="size()" [label]="label()">
+      <input
+        #nativeInput
+        [type]="isMasked() ? 'password' : 'text'"
+        stInput
+        [class.var-native-input]="!isMasked()"
+        [attr.aria-label]="ariaLabel() || label() || placeholder()"
+        [placeholder]="placeholder()"
+        [ngModel]="value()"
+        (ngModelChange)="onValueChange($event)"
+        (scroll)="syncScroll($event)"
+        (input)="onInputActivity($event)"
+        (click)="onInputActivity($event)"
+        (keyup)="onKeyUp($event)"
+        (keydown)="onKeyDown($event)"
+        (blur)="onBlur()"
+        (mousemove)="onMouseMove($event)"
+      />
+      @if (secret()) {
+        <button
+          suffix
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="revealed() ? 'Hide secret value' : 'Show secret value'"
+          (click)="revealed.set(!revealed())"
+        >
+          <st-icon [name]="revealed() ? 'eye-off' : 'eye'" size="sm"></st-icon>
+        </button>
+      }
+    </st-input-field>
+
+    @if (!isMasked()) {
+      <div
+        #highlightLayer
+        class="var-highlight-layer"
+        [class.has-label]="!!label()"
+        aria-hidden="true"
+      >
+        @for (seg of segments(); track $index) {
+          @if (seg.token; as tok) {
+            <span [attr.data-seg-index]="$index" [class]="'var-token scope-' + tok.scopeKind">{{
+              seg.text
+            }}</span>
+          } @else {
+            <span>{{ seg.text }}</span>
+          }
+        }
+      </div>
+    }
+  }
+
+  @if (hovered(); as h) {
+    <div
+      class="var-hover-tooltip"
+      [style.left.px]="h.leftPx"
+      [style.top.px]="h.topPx"
+      role="tooltip"
+    >
+      <div class="var-tooltip-scope">{{ h.token.scope }}</div>
+      <div class="var-tooltip-value">{{ h.token.value }}</div>
+    </div>
+  }
+
+  @if (completion(); as comp) {
+    @if (completionItems().length > 0) {
+      <div
+        class="completion-menu"
+        role="listbox"
+        [style.left.px]="comp.leftPx"
+        [style.top.px]="comp.topPx"
+        [style.min-width.px]="comp.minWidthPx"
+      >
+        @for (item of completionItems(); track item.name; let i = $index) {
+          <button
+            type="button"
+            role="option"
+            class="completion-item"
+            [class.is-active]="i === activeCompletionIndex()"
+            [attr.aria-selected]="i === activeCompletionIndex()"
+            (mousedown)="$event.preventDefault(); applyCompletion(item)"
+            (mouseenter)="activeCompletionIndex.set(i)"
+          >
+            <span class="completion-main">
+              <span [class]="'completion-dot dot-' + item.scopeKind"></span>
+              <span class="completion-name">{{ item.name }}</span>
+            </span>
+            <span class="completion-meta">
+              <span class="completion-scope">{{ item.scope }}</span>
+              @if (item.value) {
+                <span class="completion-val">{{ item.value }}</span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+    }
+  }
+</div>

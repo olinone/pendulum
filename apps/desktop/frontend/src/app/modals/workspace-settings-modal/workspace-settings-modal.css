@@ -1,0 +1,79 @@
+.ws-settings-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-4);
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-2);
+}
+
+.setting-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rename-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--st-space-2);
+}
+
+.rename-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.save-name-btn {
+  flex-shrink: 0;
+}
+
+.location-row,
+.danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-3);
+}
+
+.setting-desc {
+  color: var(--st-color-text-secondary);
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--st-font-mono);
+}
+
+.path-val {
+  color: var(--st-color-text-secondary);
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pw-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--st-space-1);
+}
+
+.danger-label,
+.danger-btn {
+  color: #ef4444;
+}
+
+.danger-btn {
+  border-color: rgba(239, 68, 68, 0.45);
+  flex-shrink: 0;
+}
+
+.status-error {
+  color: #ef4444;
+  user-select: text;
+  -webkit-user-select: text;
+}

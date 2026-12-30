@@ -1,0 +1,184 @@
+<div class="kv-list" [class.is-readonly]="readonly()">
+  @if (showHeader() && !readonly()) {
+    <div
+      class="kv-row kv-row-header"
+      [style.grid-template-columns]="gridColumns()"
+      data-testid="kv-header-row"
+    >
+      @if (showEnabled()) {
+        <span></span>
+      }
+      <span class="st-label">{{ keyPlaceholder() }}</span>
+      <span class="st-label">{{ valuePlaceholder() }}</span>
+      @if (showSecret()) {
+        <span class="st-label">Secret</span>
+      }
+      <span></span>
+    </div>
+  }
+
+  @for (row of rows(); track trackRow($index, row); let i = $index) {
+    <div
+      class="kv-row"
+      [class.kv-row-readonly]="readonly()"
+      [style.grid-template-columns]="gridColumns()"
+      data-testid="kv-row"
+    >
+      @if (readonly()) {
+        <span class="kv-readonly-cell kv-readonly-key">{{ row.key }}</span>
+        @if (resolveContext(); as ctx) {
+          <app-var-input
+            size="sm"
+            [readonly]="true"
+            [value]="row.secret ? '••••••••' : row.value"
+            [resolveContext]="ctx"
+          ></app-var-input>
+        } @else {
+          <span class="kv-readonly-cell">{{ row.secret ? '••••••••' : row.value }}</span>
+        }
+      } @else {
+        @if (showEnabled()) {
+          <st-checkbox
+            [value]="row.enabled ?? true"
+            (valueChange)="updateRow(i, { enabled: !!$event })"
+          ></st-checkbox>
+        }
+
+        @if (keyVarInput() && resolveContext(); as ctx) {
+          <app-var-input
+            size="sm"
+            [placeholder]="keyPlaceholder()"
+            [ariaLabel]="keyPlaceholder()"
+            [value]="row.key"
+            [resolveContext]="ctx"
+            (valueChange)="updateRow(i, { key: $event })"
+          ></app-var-input>
+        } @else {
+          <st-input-field size="sm">
+            <input
+              type="text"
+              stInput
+              [attr.aria-label]="keyPlaceholder()"
+              [placeholder]="keyPlaceholder()"
+              [ngModel]="row.key"
+              (ngModelChange)="updateRow(i, { key: $event })"
+            />
+          </st-input-field>
+        }
+
+        @if (resolveContext(); as ctx) {
+          <app-var-input
+            size="sm"
+            [placeholder]="valuePlaceholder()"
+            [ariaLabel]="valuePlaceholder()"
+            [secret]="!!row.secret"
+            [value]="row.value"
+            [resolveContext]="ctx"
+            (valueChange)="updateRow(i, { value: $event })"
+          ></app-var-input>
+        } @else {
+          <st-input-field size="sm">
+            <input
+              [type]="row.secret ? 'password' : 'text'"
+              stInput
+              [attr.aria-label]="valuePlaceholder()"
+              [placeholder]="valuePlaceholder()"
+              [ngModel]="row.value"
+              (ngModelChange)="updateRow(i, { value: $event })"
+            />
+          </st-input-field>
+        }
+
+        @if (showSecret()) {
+          <st-toggle
+            size="sm"
+            [checked]="!!row.secret"
+            (checkedChange)="updateRow(i, { secret: $event })"
+          ></st-toggle>
+        }
+
+        <button
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="'Delete ' + (row.key || 'row')"
+          (click)="removeRow(i)"
+        >
+          <st-icon name="close" size="sm"></st-icon>
+        </button>
+      }
+    </div>
+  }
+
+  @if (!readonly()) {
+    <div
+      class="kv-row kv-row-draft"
+      [style.grid-template-columns]="gridColumns()"
+      data-testid="kv-draft-row"
+      (focusout)="onDraftFocusOut($event)"
+    >
+      @if (showEnabled()) {
+        <st-checkbox
+          [value]="draftEnabled()"
+          (valueChange)="draftEnabled.set(!!$event)"
+        ></st-checkbox>
+      }
+
+      @if (keyVarInput() && resolveContext(); as ctx) {
+        <app-var-input
+          size="sm"
+          [placeholder]="keyPlaceholder()"
+          [ariaLabel]="keyPlaceholder()"
+          [value]="draftKey()"
+          [resolveContext]="ctx"
+          (valueChange)="draftKey.set($event)"
+        ></app-var-input>
+      } @else {
+        <st-input-field size="sm">
+          <input
+            type="text"
+            stInput
+            [attr.aria-label]="keyPlaceholder()"
+            [placeholder]="keyPlaceholder()"
+            [ngModel]="draftKey()"
+            (ngModelChange)="draftKey.set($event)"
+          />
+        </st-input-field>
+      }
+
+      @if (resolveContext(); as ctx) {
+        <app-var-input
+          size="sm"
+          [placeholder]="valuePlaceholder()"
+          [ariaLabel]="valuePlaceholder()"
+          [secret]="draftSecret()"
+          [value]="draftValue()"
+          [resolveContext]="ctx"
+          (valueChange)="draftValue.set($event)"
+        ></app-var-input>
+      } @else {
+        <st-input-field size="sm">
+          <input
+            [type]="draftSecret() ? 'password' : 'text'"
+            stInput
+            [attr.aria-label]="valuePlaceholder()"
+            [placeholder]="valuePlaceholder()"
+            [ngModel]="draftValue()"
+            (ngModelChange)="draftValue.set($event)"
+          />
+        </st-input-field>
+      }
+
+      @if (showSecret()) {
+        <st-toggle
+          size="sm"
+          [checked]="draftSecret()"
+          (checkedChange)="draftSecret.set($event)"
+        ></st-toggle>
+      }
+
+      <span class="kv-draft-spacer"></span>
+    </div>
+  }
+</div>

@@ -1,0 +1,51 @@
+<section class="request-details-pane" aria-label="Request Details">
+  <st-tabs>
+    <st-tab-item
+      text="Params"
+      [badge]="workspace.activeParamCount()"
+      [selected]="activeTab() === 'params'"
+      (selectionChanged)="activeTab.set('params')"
+    ></st-tab-item>
+    <st-tab-item
+      text="Headers"
+      [badge]="workspace.activeHeaderCount()"
+      [selected]="activeTab() === 'headers'"
+      (selectionChanged)="activeTab.set('headers')"
+    ></st-tab-item>
+    <st-tab-item
+      text="Auth"
+      [selected]="activeTab() === 'auth'"
+      (selectionChanged)="activeTab.set('auth')"
+    ></st-tab-item>
+    <st-tab-item
+      text="Body"
+      [selected]="activeTab() === 'body'"
+      (selectionChanged)="activeTab.set('body')"
+    ></st-tab-item>
+    <st-tab-item
+      text="Options"
+      [selected]="activeTab() === 'options'"
+      (selectionChanged)="activeTab.set('options')"
+    ></st-tab-item>
+  </st-tabs>
+
+  <div class="tab-panel" role="tabpanel">
+    @switch (activeTab()) {
+      @case ('params') {
+        <app-params-tab></app-params-tab>
+      }
+      @case ('headers') {
+        <app-headers-tab></app-headers-tab>
+      }
+      @case ('auth') {
+        <app-auth-tab></app-auth-tab>
+      }
+      @case ('body') {
+        <app-body-tab></app-body-tab>
+      }
+      @case ('options') {
+        <app-options-tab></app-options-tab>
+      }
+    }
+  </div>
+</section>

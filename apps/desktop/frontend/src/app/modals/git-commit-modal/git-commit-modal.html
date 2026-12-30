@@ -1,0 +1,151 @@
+<st-modal-body>
+  <div class="commit-shell">
+    <div class="commit-meta">
+      <st-tag size="sm">{{ status()?.branch || 'HEAD' }}</st-tag>
+      @if (status() && !status()!.hasRemote) {
+        <st-tag size="sm">No remote (local commit)</st-tag>
+      }
+      <span class="st-body-xs muted">
+        {{ status()?.changes?.length ?? 0 }} changed file{{
+          (status()?.changes?.length ?? 0) === 1 ? '' : 's'
+        }}
+      </span>
+    </div>
+
+    @if (workspace.dirty()) {
+      <div class="dirty-banner">
+        <span class="st-body-xs">
+          Unsaved changes in the active request are not written to disk yet.
+        </span>
+        <button
+          stButton
+          variant="outline"
+          size="sm"
+          type="button"
+          [disabled]="pushing()"
+          (click)="saveActiveRequest()"
+        >
+          Save Request
+        </button>
+      </div>
+    }
+
+    @if ((status()?.changes?.length ?? 0) === 0) {
+      <p class="st-body-s muted empty-state">No uncommitted workspace changes.</p>
+    } @else {
+      <div class="commit-split">
+        <div class="file-pane">
+          <div class="file-pane-header">
+            <span class="st-body-xs muted">
+              {{ selectedCount() }} / {{ status()?.changes?.length ?? 0 }} selected
+            </span>
+            <button stButton variant="ghost" size="sm" type="button" (click)="toggleAllFiles()">
+              {{ allSelected() ? 'None' : 'All' }}
+            </button>
+          </div>
+          <div class="file-list" role="listbox" aria-label="Changed files">
+            @for (ch of status()?.changes ?? []; track ch.path) {
+              <div class="file-row" [class.is-selected]="selectedPath() === ch.path">
+                <st-checkbox
+                  class="file-check"
+                  [attr.aria-label]="'Include ' + ch.path"
+                  [value]="isFileSelected(ch.path)"
+                  (valueChange)="toggleFileSelection(ch.path, $event)"
+                ></st-checkbox>
+                <button
+                  type="button"
+                  role="option"
+                  class="file-select-btn"
+                  [attr.aria-selected]="selectedPath() === ch.path"
+                  (click)="selectFile(ch.path)"
+                >
+                  @if (changeTheme(ch.status); as theme) {
+                    <st-tag size="sm" [stTheme]="theme" class="change-code">
+                      {{ changeLabel(ch.status) }}
+                    </st-tag>
+                  } @else {
+                    <st-tag size="sm" class="change-code">
+                      {{ changeLabel(ch.status) }}
+                    </st-tag>
+                  }
+                  <span class="file-path st-body-xs">{{ ch.path }}</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <app-git-diff-viewer
+          [filePath]="selectedPath()"
+          [diffLines]="diffLines()"
+          [loading]="loadingDiff()"
+          [discarding]="discarding()"
+          [disabled]="pushing()"
+          (discard)="confirmDiscardSelected()"
+        ></app-git-diff-viewer>
+      </div>
+
+      <st-input-field label="Commit Message" size="md">
+        <input
+          type="text"
+          stInput
+          placeholder="Update API workspace"
+          [ngModel]="commitMessage()"
+          (ngModelChange)="onCommitMessageChange($event)"
+          (keydown.enter)="commitAndPush()"
+          (keydown.meta.enter)="commitAndPush()"
+        />
+      </st-input-field>
+
+      <div class="branch-option">
+        <st-toggle
+          size="sm"
+          label="Create a new branch before committing"
+          [checked]="createNewBranch()"
+          (checkedChange)="onToggleNewBranch($event)"
+        ></st-toggle>
+        @if (createNewBranch()) {
+          <st-input-field label="New Branch Name" size="sm">
+            <input
+              type="text"
+              stInput
+              placeholder="pendulum/update-api"
+              [ngModel]="newBranchName()"
+              (ngModelChange)="onNewBranchNameChange($event)"
+              (keydown.enter)="commitAndPush()"
+              (keydown.meta.enter)="commitAndPush()"
+            />
+          </st-input-field>
+          @if (status()?.hasRemote) {
+            <st-toggle
+              size="sm"
+              label="Open PR in browser after push"
+              [checked]="openPRAfterPush()"
+              (checkedChange)="onToggleOpenPR($event)"
+            ></st-toggle>
+          }
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="st-body-xs status-error">{{ error() }}</p>
+    }
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <st-button-group justification="end">
+    <button stButton variant="secondary" size="md" type="button" (click)="close()">Cancel</button>
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [disabled]="primaryDisabled()"
+      (click)="commitAndPush()"
+    >
+      {{ primaryLabel() }}
+    </button>
+  </st-button-group>
+</st-modal-footer>

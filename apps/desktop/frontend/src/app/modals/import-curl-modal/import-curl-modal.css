@@ -1,0 +1,38 @@
+.curl-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+}
+
+.desc {
+  margin: 0;
+  color: var(--st-color-text-secondary);
+}
+
+.curl-textarea-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-1);
+}
+
+.curl-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--st-space-2) var(--st-space-3);
+  border-radius: var(--st-border-radius-md);
+  border: 1px solid var(--st-color-border-default);
+  background-color: var(--st-color-input-default);
+  color: var(--st-color-text-primary);
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-sm);
+  resize: vertical;
+  outline: none;
+}
+
+.curl-textarea:focus {
+  border-color: var(--st-color-accent-default);
+}
+
+.error-text {
+  color: #ef4444;
+}

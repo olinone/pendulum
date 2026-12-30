@@ -1,0 +1,40 @@
+# Binaries & build outputs
+/bin/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Wails
+apps/desktop/.task/
+apps/desktop/bin/
+apps/desktop/build/bin/
+apps/desktop/*.syso
+apps/desktop/build/linux/pendulum.desktop
+apps/desktop/build/linux/appimage/build/
+apps/desktop/frontend/bindings/
+apps/desktop/frontend/dist/
+apps/desktop/frontend/node_modules/
+apps/desktop/frontend/.angular/
+
+# Node
+node_modules/
+npm-debug.log*
+.npm/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local design, brand & agent working files
+DESIGN_DOC.md
+ROADMAP.md
+brand/
+.agents/

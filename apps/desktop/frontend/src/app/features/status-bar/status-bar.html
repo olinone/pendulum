@@ -1,0 +1,41 @@
+<footer class="status-bar">
+  <div class="bar-group">
+    <button
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="toggleConsole.emit()"
+    >
+      <span>Console ({{ consoleCount() }})</span>
+      <st-kbd size="sm" [keys]="['meta', 'j']"></st-kbd>
+    </button>
+  </div>
+  <div class="bar-group status-bar-right st-body-xs">
+    @if (proxyIndicator(); as proxy) {
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="proxy-indicator-btn"
+        [attr.title]="proxy.title"
+        (click)="openSettings.emit()"
+      >
+        <span class="proxy-label">{{ proxy.label }}</span>
+      </button>
+    }
+    <button
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      aria-label="Settings"
+      title="Settings (⌘,)"
+      (click)="openSettings.emit()"
+    >
+      <st-kbd size="sm" [keys]="['meta', ',']"></st-kbd>
+      <st-icon name="settings" size="sm"></st-icon>
+    </button>
+  </div>
+</footer>

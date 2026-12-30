@@ -1,0 +1,170 @@
+<st-shell>
+  @if (locked()) {
+    @if (showOnboarding()) {
+      <app-onboarding
+        (unlocked)="onLockScreenUnlocked($event)"
+        (workspaceOpened)="onLockScreenOpened()"
+      ></app-onboarding>
+    } @else {
+      <app-lock-screen
+        [initialized]="workspaceInitialized()"
+        [workspacePath]="activeWorkspacePath()"
+        [workspaces]="workspaces()"
+        [workspaceCounts]="workspaceCounts()"
+        [isGitRepo]="workspaceIsGitRepo()"
+        [gitBranch]="workspaceGitBranch()"
+        (unlocked)="onLockScreenUnlocked($event)"
+        (workspaceChanged)="switchWorkspace($event)"
+        (workspaceOpened)="onLockScreenOpened()"
+        (workspaceDeleted)="onLockScreenDeleted()"
+        (openSettings)="modals.openSettingsModal(closeDrawer)"
+      ></app-lock-screen>
+    }
+  } @else {
+    <div class="app-layout">
+      <app-top-navbar
+        [workspaces]="workspaces()"
+        [activeWorkspacePath]="activeWorkspacePath()"
+        [workspaceName]="activeWorkspaceName()"
+        [externalChanges]="externalChangesDetected()"
+        [gitStatus]="gitStatus()"
+        [gitBusy]="gitBusy()"
+        [locked]="locked()"
+        [environments]="environments()"
+        [activeEnvId]="activeEnvId()"
+        [activeEnv]="activeEnv()"
+        (workspaceSelected)="switchWorkspace($event)"
+        (newWorkspace)="modals.openAddWorkspaceModal(closeDrawer)"
+        (reloadWorkspace)="reloadWorkspace()"
+        (revealFolder)="revealWorkspaceFolder()"
+        (exportBundle)="modals.openExportBundleModal()"
+        (workspaceSettings)="modals.openWorkspaceSettingsModal(closeDrawer)"
+        (gitCommit)="git.openGitCommitModal()"
+        (gitPush)="git.gitPush()"
+        (gitPull)="git.gitPull()"
+        (gitFetch)="git.gitFetch()"
+        (gitSwitchBranch)="git.gitSwitchBranch($event)"
+        (gitNewBranch)="git.openNewBranchModal()"
+        (gitDeleteBranch)="git.confirmDeleteBranch($event)"
+        (gitPruneBranches)="git.confirmPruneBranches()"
+        (toggleLock)="toggleLock()"
+        (envSelected)="setActiveEnv($event)"
+        (editEnvironments)="toggleDrawer('env')"
+      ></app-top-navbar>
+
+      <st-divider [margin]="false"></st-divider>
+
+      <div class="workspace-grid" [class.drawer-open]="drawer() !== null">
+        <app-sidebar
+          [drawer]="drawer()"
+          (openCollection)="openCollectionDrawer($event)"
+          (addCollection)="addCollection()"
+          (openPreset)="openPresetDrawer($event)"
+          (addPreset)="addPreset(); drawer.set('preset')"
+          (deletePreset)="confirmDeletePreset($event)"
+          (deleteRequest)="modals.confirmDeleteRequest($event)"
+          (importCurl)="modals.openImportCurlModal()"
+          (importOpenAPI)="modals.openImportOpenAPIModal()"
+        ></app-sidebar>
+
+        <main class="center-pane">
+          @if (showEmptyWorkspace()) {
+            <div class="empty-workspace-state">
+              <st-message-state
+                header="Your workspace is ready"
+                subtitle="Create a request, import an OpenAPI spec, or paste a cURL command to get started."
+                primaryActionText="New Request"
+                secondaryActionText="Import OpenAPI…"
+                (primaryAction)="workspace.addRequest()"
+                (secondaryAction)="modals.openImportOpenAPIModal()"
+              >
+                <st-icon name="pendulum" size="lg"></st-icon>
+              </st-message-state>
+              <div class="empty-workspace-links">
+                <button
+                  stButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="modals.openImportCurlModal()"
+                >
+                  <st-icon name="clipboard" class="xs"></st-icon>
+                  Import cURL…
+                </button>
+                <button stButton variant="ghost" size="sm" type="button" (click)="toggleDrawer('env')">
+                  <st-icon name="settings" class="xs"></st-icon>
+                  Configure Environments
+                </button>
+              </div>
+            </div>
+          } @else {
+            <app-request-header
+              (editCollection)="openCollectionDrawer($event)"
+              (createCollection)="addCollection(true)"
+              (save)="saveRequest()"
+              (send)="sendRequest()"
+            ></app-request-header>
+
+            <st-divider [margin]="false"></st-divider>
+
+            <div class="workbench-split">
+              <app-request-editor></app-request-editor>
+              <app-response-viewer (copyAsCurl)="copyAsCurl()"></app-response-viewer>
+            </div>
+          }
+        </main>
+
+        @if (drawer() !== null) {
+          <aside class="right-drawer" aria-label="Contextual Editor">
+            <div class="drawer-header">
+              <span class="st-body-bold">
+                {{
+                  drawer() === 'env'
+                    ? 'Variables'
+                    : drawer() === 'collection'
+                      ? 'Collection'
+                      : 'Presets'
+                }}
+              </span>
+              <button stButton variant="ghost" size="sm" type="button" (click)="toggleDrawer(null)">
+                <st-icon name="close" size="sm"></st-icon>
+              </button>
+            </div>
+
+            <st-divider [margin]="true"></st-divider>
+
+            @if (drawer() === 'env') {
+              <app-env-drawer></app-env-drawer>
+            } @else if (drawer() === 'collection') {
+              <app-collection-drawer
+                [(activeTab)]="collectionDrawerTab"
+                (exportBundle)="modals.openExportBundleModal($event)"
+                (deleteCollection)="confirmDeleteCollection($event)"
+                (syncOpenAPI)="modals.openImportOpenAPIModal($event.collectionId, $event.location)"
+              ></app-collection-drawer>
+            } @else {
+              <app-preset-drawer
+                (deletePreset)="confirmDeletePreset($event)"
+              ></app-preset-drawer>
+            }
+          </aside>
+        }
+      </div>
+
+      @if (consoleOpen()) {
+        <app-console-dock
+          (refresh)="refreshHistory()"
+          (clear)="modals.confirmClearConsole()"
+          (openInWorkbench)="openHistoryInWorkbench($event)"
+          (closeDock)="consoleOpen.set(false)"
+        ></app-console-dock>
+      }
+
+      <app-status-bar
+        [consoleCount]="consoleItems().length"
+        (toggleConsole)="toggleConsole()"
+        (openSettings)="modals.openSettingsModal(closeDrawer)"
+      ></app-status-bar>
+    </div>
+  }
+</st-shell>

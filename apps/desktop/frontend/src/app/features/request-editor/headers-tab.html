@@ -1,0 +1,85 @@
+<div class="inherit-toggle-row">
+  @if (workspace.activeCollection(); as col) {
+    <st-toggle
+      size="sm"
+      [label]="'Inherit from ' + col.name"
+      [checked]="workspace.inheritHeaders()"
+      (checkedChange)="workspace.inheritHeaders.set($event); workspace.markDirty()"
+    ></st-toggle>
+  }
+  <st-toggle
+    size="sm"
+    [label]="'Show Pendulum headers (' + workspace.autoHeaders().length + ')'"
+    [checked]="showAutoHeaders()"
+    (checkedChange)="showAutoHeaders.set($event)"
+  ></st-toggle>
+</div>
+
+@if (showAutoHeaders() && workspace.autoHeaders().length > 0) {
+  <st-divider class="header-group-divider" label="Added by Pendulum" [margin]="false"></st-divider>
+  @for (ah of workspace.autoHeaders(); track ah.key) {
+    <div class="kv-row kv-row-inherited" [class.is-overridden]="ah.overridden">
+      <span class="inherited-spacer" aria-hidden="true"></span>
+      <app-var-input
+        size="sm"
+        [readonly]="true"
+        [value]="ah.key"
+        [resolveContext]="workspace.resolveContext()"
+      ></app-var-input>
+      <app-var-input
+        size="sm"
+        [readonly]="true"
+        [value]="ah.value"
+        [resolveContext]="workspace.resolveContext()"
+      ></app-var-input>
+      <span></span>
+    </div>
+  }
+}
+
+@if (workspace.activeCollection(); as col) {
+  @if (workspace.inheritHeaders() && workspace.inheritedHeaders().length > 0) {
+    <st-divider
+      class="header-group-divider"
+      [label]="'Inherited · ' + col.name"
+      [margin]="false"
+    ></st-divider>
+    @for (ih of workspace.inheritedHeaders(); track ih.key + $index) {
+      <div class="kv-row kv-row-inherited" [class.is-overridden]="ih.overridden">
+        <span class="inherited-spacer" aria-hidden="true"></span>
+        <app-var-input
+          size="sm"
+          [readonly]="true"
+          [value]="ih.key"
+          [resolveContext]="workspace.resolveContext()"
+        ></app-var-input>
+        <app-var-input
+          size="sm"
+          [readonly]="true"
+          [value]="ih.value"
+          [resolveContext]="workspace.resolveContext()"
+        ></app-var-input>
+        <span></span>
+      </div>
+    }
+  }
+}
+
+@if (
+  (showAutoHeaders() && workspace.autoHeaders().length > 0) ||
+  (workspace.activeCollection() &&
+    workspace.inheritHeaders() &&
+    workspace.inheritedHeaders().length > 0)
+) {
+  <st-divider class="header-group-divider" label="Request" [margin]="false"></st-divider>
+}
+
+<app-kv-editor
+  [rows]="workspace.headers()"
+  [showEnabled]="true"
+  [keyVarInput]="true"
+  keyPlaceholder="Header"
+  valuePlaceholder="Value"
+  [resolveContext]="workspace.resolveContext()"
+  (rowsChange)="workspace.setHeaders($event)"
+></app-kv-editor>

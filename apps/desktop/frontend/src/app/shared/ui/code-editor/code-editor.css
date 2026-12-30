@@ -1,0 +1,13 @@
+:host {
+  display: block;
+  flex: 1;
+  min-height: 220px;
+  border: 1px solid var(--st-color-border-subtle);
+  border-radius: var(--st-border-radius-md);
+  overflow: hidden;
+  background-color: var(--st-color-bg-raised);
+}
+
+.editor-host {
+  height: 100%;
+}

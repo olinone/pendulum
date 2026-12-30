@@ -1,0 +1,145 @@
+<div class="workspace-form">
+  <p class="st-body-s form-desc">
+    Create a new local workspace from an exported <code>.pendulum.json</code> or
+    <code>.pendulum.enc.json</code> file.
+  </p>
+
+  <div class="location-row">
+    <st-input-field
+      class="location-input"
+      label="Bundle File"
+      size="md"
+      [message]="
+        bundleInspect()
+          ? bundleInspect()!.encrypted
+            ? 'Encrypted bundle — passphrase required.'
+            : bundleSummary(bundleInspect()!)
+          : ''
+      "
+    >
+      <input
+        type="text"
+        stInput
+        placeholder="/path/to/workspace.pendulum.json"
+        [ngModel]="bundlePath()"
+        (ngModelChange)="onBundlePathChange($event)"
+      />
+    </st-input-field>
+    <button
+      stButton
+      variant="outline"
+      size="md"
+      type="button"
+      [disabled]="busy()"
+      (click)="browseBundleFile()"
+    >
+      Browse…
+    </button>
+  </div>
+
+  @if (bundleInspect()?.encrypted) {
+    <st-input-field label="Bundle Passphrase" size="md">
+      <input
+        [type]="showBundlePassphrase() ? 'text' : 'password'"
+        stInput
+        placeholder="Enter bundle decryption passphrase"
+        [ngModel]="bundlePassphrase()"
+        (ngModelChange)="bundlePassphrase.set($event); error.set('')"
+      />
+      <button
+        suffix
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        [attr.aria-label]="showBundlePassphrase() ? 'Hide passphrase' : 'Show passphrase'"
+        (click)="showBundlePassphrase.set(!showBundlePassphrase())"
+      >
+        <st-icon [name]="showBundlePassphrase() ? 'eye-off' : 'eye'" size="sm"></st-icon>
+      </button>
+    </st-input-field>
+  }
+
+  <st-input-field label="Workspace Name" size="md">
+    <input
+      type="text"
+      stInput
+      placeholder="Imported Workspace"
+      [ngModel]="workspaceName()"
+      (ngModelChange)="onWorkspaceNameChange($event)"
+    />
+  </st-input-field>
+
+  <div class="location-row">
+    <st-input-field class="location-input" label="Location" size="md">
+      <input
+        type="text"
+        stInput
+        placeholder="/path/to/workspace"
+        [ngModel]="workspaceLocation()"
+        (ngModelChange)="onLocationChange($event)"
+      />
+    </st-input-field>
+    <button
+      stButton
+      variant="outline"
+      size="md"
+      type="button"
+      [disabled]="busy()"
+      (click)="browseFolder()"
+    >
+      Browse…
+    </button>
+  </div>
+
+  <st-input-field label="Master Password" size="md">
+    <input
+      [type]="showPassword() ? 'text' : 'password'"
+      stInput
+      placeholder="Create a master password"
+      [ngModel]="password()"
+      (ngModelChange)="password.set($event); error.set('')"
+    />
+    <button
+      suffix
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+      (click)="showPassword.set(!showPassword())"
+    >
+      <st-icon [name]="showPassword() ? 'eye-off' : 'eye'" size="sm"></st-icon>
+    </button>
+  </st-input-field>
+
+  <st-input-field
+    label="Confirm Master Password"
+    size="md"
+    [error]="passwordMismatch() || error() !== ''"
+    [message]="passwordMismatch() ? 'Passwords do not match.' : error()"
+  >
+    <input
+      [type]="showPassword() ? 'text' : 'password'"
+      stInput
+      placeholder="Re-enter master password"
+      [ngModel]="confirmPassword()"
+      (ngModelChange)="confirmPassword.set($event); error.set('')"
+      (keydown.enter)="submit()"
+    />
+  </st-input-field>
+
+  @if (showSubmitButton()) {
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [fullWidth]="true"
+      [disabled]="submitDisabled()"
+      (click)="submit()"
+    >
+      {{ busy() ? 'Importing…' : 'Import Workspace' }}
+    </button>
+  }
+</div>

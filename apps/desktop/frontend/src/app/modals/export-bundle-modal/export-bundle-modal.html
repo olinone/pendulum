@@ -1,0 +1,123 @@
+<st-modal-body>
+  <div class="export-form">
+    <st-single-select
+      label="Scope"
+      size="sm"
+      [fullWidth]="true"
+      [selected]="collectionId()"
+      (selectedChange)="setCollection($event)"
+    >
+      <st-select-item value="" text="Entire Workspace">Entire Workspace</st-select-item>
+      @for (c of collections(); track c.id) {
+        <st-select-item [value]="c.id" [text]="'Collection: ' + c.name">
+          Collection: {{ c.name }}
+        </st-select-item>
+      }
+    </st-single-select>
+
+    <div class="field-group">
+      <span class="st-label">Secret Handling Mode</span>
+      <st-segmented-control
+        size="sm"
+        [fullWidth]="true"
+        [value]="mode()"
+        (valueChange)="mode.set($any($event)); error.set('')"
+      >
+        <st-segmented-control-item
+          text="Placeholders"
+          value="placeholders"
+        ></st-segmented-control-item>
+        <st-segmented-control-item text="Raw" value="raw"></st-segmented-control-item>
+        <st-segmented-control-item
+          text="Encrypted"
+          value="encrypted"
+        ></st-segmented-control-item>
+      </st-segmented-control>
+    </div>
+
+    @switch (mode()) {
+      @case ('placeholders') {
+        <p class="st-body-xs desc">
+          Safe to share in Git or chat: secret variables are replaced with
+          {{ '{{var}}' }} tokens, and raw Bearer tokens / sensitive headers are replaced with
+          &lt;REDACTED&gt;.
+        </p>
+      }
+      @case ('raw') {
+        <div class="warning-box">
+          <st-tag size="sm" stTheme="warning">Contains Real Secrets</st-tag>
+          <p class="st-body-xs desc">
+            Exported JSON will contain decrypted secret variables and auth tokens in plaintext.
+            Handle this file with care.
+          </p>
+        </div>
+      }
+      @case ('encrypted') {
+        <st-input-field
+          label="One-Time Passphrase (optional)"
+          size="sm"
+          message="Leave blank to auto-generate a high-entropy passphrase (shown once after export)."
+        >
+          <input
+            type="text"
+            stInput
+            placeholder="Auto-generate random passphrase"
+            [ngModel]="customPassphrase()"
+            (ngModelChange)="customPassphrase.set($event)"
+          />
+        </st-input-field>
+      }
+    }
+
+    @if (error()) {
+      <span class="st-body-xs error-text">{{ error() }}</span>
+    }
+
+    @if (savedPath()) {
+      <st-divider [margin]="false"></st-divider>
+      <div class="result-box">
+        <div class="result-row">
+          <st-tag size="sm" stTheme="success">Exported</st-tag>
+          <span class="st-body-xs mono path-text">{{ savedPath() }}</span>
+        </div>
+
+        @if (generatedPassphrase()) {
+          <div class="passphrase-box">
+            <span class="st-label">One-Time Decryption Passphrase (shown once)</span>
+            <div class="passphrase-row">
+              <code class="passphrase-code">{{ generatedPassphrase() }}</code>
+              <button
+                stButton
+                variant="outline"
+                size="sm"
+                type="button"
+                (click)="copyPassphrase()"
+              >
+                <st-icon name="clipboard" size="sm"></st-icon>
+                {{ copied() ? 'Copied' : 'Copy' }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <st-button-group>
+    <button stButton variant="ghost" size="md" type="button" (click)="close()">
+      {{ savedPath() ? 'Done' : 'Cancel' }}
+    </button>
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [disabled]="exporting()"
+      (click)="exportToFile()"
+    >
+      {{ exporting() ? 'Exporting…' : 'Export to File…' }}
+    </button>
+  </st-button-group>
+</st-modal-footer>

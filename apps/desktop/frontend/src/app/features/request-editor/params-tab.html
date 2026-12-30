@@ -1,0 +1,32 @@
+@if (workspace.activePathParams().length > 0) {
+  <st-divider class="header-group-divider" label="Path Params" [margin]="false"></st-divider>
+  @for (pp of workspace.activePathParams(); track pp.key) {
+    <div class="kv-row">
+      <span class="inherited-spacer" aria-hidden="true"></span>
+      <app-var-input
+        size="sm"
+        [readonly]="true"
+        [value]="pp.key"
+        [resolveContext]="workspace.resolveContext()"
+      ></app-var-input>
+      <app-var-input
+        size="sm"
+        placeholder="Value"
+        [value]="pp.value"
+        [resolveContext]="workspace.resolveContext()"
+        (valueChange)="workspace.setPathParamValue(pp.key, $event)"
+      ></app-var-input>
+      <span></span>
+    </div>
+  }
+  <st-divider class="header-group-divider" label="Query Params" [margin]="false"></st-divider>
+}
+<app-kv-editor
+  [rows]="workspace.params()"
+  [showEnabled]="true"
+  [keyVarInput]="true"
+  keyPlaceholder="Key"
+  valuePlaceholder="Value"
+  [resolveContext]="workspace.resolveContext()"
+  (rowsChange)="workspace.setParams($event)"
+></app-kv-editor>

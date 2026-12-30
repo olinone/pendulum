@@ -1,0 +1,164 @@
+.lock-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: var(--st-color-bg-default);
+}
+
+.lock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--st-space-3) var(--st-space-4);
+  background-color: var(--st-color-bg-subtle);
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-2);
+  color: var(--st-color-accent-default);
+}
+
+.brand-title {
+  font-family: 'Red Hat Text', 'Radio Canada Big', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--st-color-text-primary);
+}
+
+.lock-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--st-space-6);
+}
+
+.lock-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--st-space-8);
+  width: 100%;
+  max-width: 660px;
+}
+
+.lock-card-wrap {
+  width: 100%;
+  max-width: 420px;
+  flex: 1 1 420px;
+}
+
+.lock-card {
+  display: block;
+}
+
+.lock-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-4);
+  padding: var(--st-space-2);
+}
+
+.lock-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-1);
+}
+
+.lock-title {
+  margin: 0;
+  font-family: 'Red Hat Text', 'Radio Canada Big', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--st-color-text-primary);
+}
+
+.lock-heading p {
+  margin: 0;
+}
+
+.workspace-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-1);
+}
+
+.workspace-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-1) var(--st-space-2);
+  color: var(--st-color-text-secondary);
+}
+
+.workspace-counts {
+  margin: 0;
+}
+
+.workspace-git-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--st-color-text-secondary);
+}
+
+.workspace-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-2);
+  width: 100%;
+}
+
+.workspace-option-git {
+  color: var(--st-color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.unlock-action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+}
+
+.unlock-submit-btn {
+  flex: 1;
+}
+
+.lock-side-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--st-space-2);
+  width: 180px;
+  flex-shrink: 0;
+}
+
+.side-actions-label {
+  padding: 0 var(--st-space-2);
+  color: var(--st-color-text-tertiary);
+}
+
+.side-action-btn {
+  justify-content: flex-start;
+}
+
+@media (max-width: 720px) {
+  .lock-stage {
+    flex-direction: column;
+    gap: var(--st-space-5);
+  }
+
+  .lock-card-wrap {
+    flex: none;
+  }
+
+  .lock-side-actions {
+    width: 100%;
+    max-width: 420px;
+  }
+}

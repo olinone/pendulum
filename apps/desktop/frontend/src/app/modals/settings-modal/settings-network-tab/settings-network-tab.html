@@ -1,0 +1,95 @@
+<div class="settings-panel">
+  <div class="setting-group">
+    <span class="st-label">Proxy Mode</span>
+    <st-segmented-control
+      size="sm"
+      [fullWidth]="true"
+      [value]="proxyMode()"
+      (valueChange)="onModeChange($event)"
+    >
+      <st-segmented-control-item text="System / Env" value="system"></st-segmented-control-item>
+      <st-segmented-control-item text="Custom" value="custom"></st-segmented-control-item>
+      <st-segmented-control-item text="Direct" value="none"></st-segmented-control-item>
+    </st-segmented-control>
+    <span class="st-body-xs setting-desc">{{ modeDescription() }}</span>
+  </div>
+
+  @if (proxyMode() === 'custom') {
+    <div class="setting-group">
+      <st-input-field label="Proxy URL" size="sm">
+        <input
+          type="text"
+          stInput
+          placeholder="http://127.0.0.1:8888 or socks5://127.0.0.1:1080"
+          [ngModel]="proxyUrl()"
+          (ngModelChange)="proxyUrlChange.emit($event)"
+          (blur)="proxyFieldBlur.emit()"
+        />
+      </st-input-field>
+      @if (urlError()) {
+        <span class="st-body-xs url-error">{{ urlError() }}</span>
+      }
+    </div>
+
+    <div class="auth-grid">
+      <st-input-field label="Username (optional)" size="sm">
+        <input
+          type="text"
+          stInput
+          autocomplete="off"
+          placeholder="Proxy username"
+          [ngModel]="proxyUsername()"
+          (ngModelChange)="proxyUsernameChange.emit($event)"
+          (blur)="proxyFieldBlur.emit()"
+        />
+      </st-input-field>
+
+      <div class="password-field-row">
+        <div class="password-input-wrap">
+          <st-input-field label="Password (optional)" size="sm">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              stInput
+              autocomplete="off"
+              placeholder="Proxy password"
+              [ngModel]="proxyPassword()"
+              (ngModelChange)="proxyPasswordChange.emit($event)"
+              (blur)="proxyFieldBlur.emit()"
+            />
+          </st-input-field>
+        </div>
+        <button
+          stButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          class="reveal-btn"
+          [attr.aria-label]="showPassword() ? 'Hide proxy password' : 'Show proxy password'"
+          (click)="showPassword.set(!showPassword())"
+        >
+          <st-icon [name]="showPassword() ? 'eye-off' : 'eye'" size="sm"></st-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <st-input-field label="Bypass Proxy" size="sm">
+        <input
+          type="text"
+          stInput
+          placeholder="localhost, 127.0.0.1, .internal, 10.0.0.0/8"
+          [ngModel]="proxyBypass()"
+          (ngModelChange)="proxyBypassChange.emit($event)"
+          (blur)="proxyFieldBlur.emit()"
+        />
+      </st-input-field>
+      <span class="st-body-xs setting-desc">
+        Comma-separated hosts, domains (.internal, *.corp.local), IPs, or CIDRs.
+      </span>
+    </div>
+  }
+
+  <p class="st-body-xs setting-desc local-note">
+    Proxy settings are stored locally on this machine and never committed to Git.
+  </p>
+</div>

@@ -1,0 +1,25 @@
+<div class="diff-pane">
+  <div class="diff-header">
+    <span class="diff-header-path st-body-xs">{{ filePath() }}</span>
+    @if (filePath()) {
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="discarding() || disabled()"
+        (click)="discard.emit()"
+      >
+        {{ discarding() ? 'Discarding…' : 'Discard' }}
+      </button>
+    }
+  </div>
+  @if (loading()) {
+    <p class="st-body-xs muted diff-placeholder">Loading diff…</p>
+  } @else if (diffLines().length === 0) {
+    <p class="st-body-xs muted diff-placeholder">No textual diff to display.</p>
+  } @else {
+    <pre class="diff-view">@for (line of diffLines(); track $index) {<span [class]="lineClass(line)">{{ line }}
+</span>}</pre>
+  }
+</div>

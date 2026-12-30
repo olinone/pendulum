@@ -1,0 +1,131 @@
+.commit-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+}
+
+.commit-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+}
+
+.dirty-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-2);
+  padding: var(--st-space-2) var(--st-space-3);
+  border: 1px solid var(--st-color-border-subtle);
+  border-radius: var(--st-border-radius-md);
+  background-color: var(--st-color-bg-subtle);
+}
+
+.commit-split {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: var(--st-space-3);
+  height: 360px;
+  min-height: 240px;
+}
+
+.file-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--st-color-border-subtle);
+  border-radius: var(--st-border-radius-md);
+  background-color: var(--st-color-bg-subtle);
+  overflow: hidden;
+}
+
+.file-pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-2);
+  padding: 2px var(--st-space-2);
+  border-bottom: 1px solid var(--st-color-border-subtle);
+  flex-shrink: 0;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  padding: var(--st-space-1);
+  flex: 1;
+  min-height: 0;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-1);
+  width: 100%;
+  padding: 2px var(--st-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--st-border-radius-sm);
+}
+
+.file-row:hover {
+  background-color: var(--st-color-bg-default);
+}
+
+.file-row.is-selected {
+  background-color: var(--st-color-bg-default);
+  border-color: var(--st-color-accent-default);
+}
+
+.file-check {
+  flex-shrink: 0;
+}
+
+.file-select-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+  flex: 1;
+  min-width: 0;
+  padding: 2px var(--st-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--st-color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.change-code {
+  flex-shrink: 0;
+}
+
+.file-path {
+  font-family: var(--st-font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.branch-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-2);
+}
+
+.empty-state {
+  padding: var(--st-space-6) 0;
+  text-align: center;
+}
+
+.muted {
+  color: var(--st-color-text-secondary);
+  margin: 0;
+}
+
+.status-error {
+  color: #ef4444;
+  margin: 0;
+}

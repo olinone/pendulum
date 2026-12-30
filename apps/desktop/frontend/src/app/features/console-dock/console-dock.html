@@ -1,0 +1,182 @@
+<section
+  class="console-dock"
+  aria-label="Console and Activity Log"
+  [style.height.px]="execution.consoleHeight()"
+>
+  <div
+    class="console-resize-handle"
+    role="separator"
+    aria-orientation="horizontal"
+    aria-label="Resize console"
+    (mousedown)="startResize($event)"
+  ></div>
+
+  <div class="console-toolbar">
+    <div class="bar-group">
+      <span class="st-label">Console</span>
+      <st-segmented-control
+        size="sm"
+        [value]="execution.consoleFilter()"
+        (valueChange)="execution.consoleFilter.set($any($event))"
+      >
+        <st-segmented-control-item text="All" value="all"></st-segmented-control-item>
+        <st-segmented-control-item text="Requests" value="requests"></st-segmented-control-item>
+        <st-segmented-control-item text="Events" value="events"></st-segmented-control-item>
+      </st-segmented-control>
+    </div>
+
+    <div class="bar-group">
+      <div class="console-search-wrap">
+        <st-input-field size="sm">
+          <input
+            type="text"
+            stInput
+            aria-label="Filter console"
+            placeholder="Filter..."
+            [ngModel]="execution.consoleSearch()"
+            (ngModelChange)="execution.consoleSearch.set($event)"
+          />
+        </st-input-field>
+      </div>
+      <button stButton variant="ghost" size="sm" type="button" (click)="refresh.emit()">
+        Refresh
+      </button>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="execution.consoleItems().length === 0"
+        (click)="clear.emit()"
+      >
+        Clear
+      </button>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        aria-label="Close console"
+        (click)="closeDock.emit()"
+      >
+        <st-icon name="close" size="sm"></st-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="console-list">
+    @if (execution.consoleItems().length === 0) {
+      <p class="console-empty st-body-xs">No activity recorded yet.</p>
+    } @else {
+      @for (item of execution.consoleItems(); track item.id) {
+        @if (item.kind === 'request' && item.entry; as e) {
+          <div class="console-entry">
+            <button
+              type="button"
+              class="console-row"
+              [class.is-expanded]="execution.expandedConsoleId() === e.id"
+              (click)="execution.toggleConsoleRow(e.id)"
+            >
+              <span class="console-time tabular-metric">{{ item.timeLabel }}</span>
+              <st-tag size="sm">{{ (e.source || 'ui').toUpperCase() }}</st-tag>
+              <span class="method-label" [style.color]="methodColor(e.method)">
+                {{ e.method }}
+              </span>
+              @if (statusThemeForCode(e.status, !!e.error); as stTheme) {
+                <st-tag size="sm" [stTheme]="stTheme" class="tabular-metric">
+                  {{ e.error ? 'ERR' : e.status }}
+                </st-tag>
+              } @else {
+                <st-tag size="sm" class="tabular-metric">
+                  {{ e.error ? 'ERR' : e.status }}
+                </st-tag>
+              }
+              <span class="console-url">
+                @if (e.requestName) {
+                  <strong>{{ e.requestName }}</strong> ·
+                }
+                {{ e.url }}
+              </span>
+              <span class="console-meta tabular-metric">{{ e.durationMs }} ms</span>
+            </button>
+
+            @if (execution.expandedConsoleId() === e.id) {
+              <div class="console-detail">
+                <div class="console-detail-actions">
+                  <span class="st-body-xs">
+                    @if (e.error) {
+                      Error: {{ e.error }}
+                    } @else {
+                      {{ e.statusText || e.status }} · {{ e.durationMs }} ms
+                    }
+                  </span>
+                  <button
+                    stButton
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    (click)="openInWorkbench.emit(e)"
+                  >
+                    Open in Workbench
+                  </button>
+                </div>
+
+                <div class="console-detail-grid">
+                  <div class="console-detail-col">
+                    <span class="st-label">Request Headers</span>
+                    @if (objectEntries(e.sentHeaders).length > 0) {
+                      <div class="console-kv-list">
+                        @for (h of objectEntries(e.sentHeaders); track h.key) {
+                          <div class="console-kv">
+                            <span class="console-kv-key">{{ h.key }}:</span>
+                            <span class="console-kv-val">{{ h.value }}</span>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <span class="st-body-xs">(none)</span>
+                    }
+                    @if (e.sentBody) {
+                      <span class="st-label">Request Body</span>
+                      <pre class="console-pre">{{ e.sentBody }}</pre>
+                    }
+                  </div>
+
+                  <div class="console-detail-col">
+                    <span class="st-label">Response Headers</span>
+                    @if (objectEntries(e.headers).length > 0) {
+                      <div class="console-kv-list">
+                        @for (h of objectEntries(e.headers); track h.key) {
+                          <div class="console-kv">
+                            <span class="console-kv-key">{{ h.key }}:</span>
+                            <span class="console-kv-val">{{ h.value }}</span>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <span class="st-body-xs">(none)</span>
+                    }
+                    @if (e.body) {
+                      <span class="st-label">Response Body</span>
+                      <pre class="console-pre">{{ e.body }}</pre>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else if (item.event; as ev) {
+          <div class="console-row console-event-row" [class.is-error]="ev.level === 'error'">
+            <span class="console-time tabular-metric">{{ item.timeLabel }}</span>
+            @if (ev.level === 'error') {
+              <st-tag size="sm" stTheme="danger">{{ ev.category }}</st-tag>
+            } @else {
+              <st-tag size="sm">{{ ev.category }}</st-tag>
+            }
+            <span class="console-url">{{ ev.message }}</span>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>

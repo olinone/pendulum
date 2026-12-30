@@ -1,0 +1,6 @@
+.settings-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+  min-height: 320px;
+}

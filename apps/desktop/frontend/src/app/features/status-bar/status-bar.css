@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  flex-shrink: 0;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px var(--st-space-3);
+  border-top: 1px solid var(--st-color-border-subtle);
+  background-color: var(--st-color-bg-subtle);
+}
+
+.bar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+}
+
+.status-bar-right {
+  color: var(--st-color-text-tertiary);
+}
+
+.proxy-indicator-btn {
+  max-width: 220px;
+}
+
+.proxy-label {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

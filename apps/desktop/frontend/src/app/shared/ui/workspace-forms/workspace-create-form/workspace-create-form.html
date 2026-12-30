@@ -1,0 +1,99 @@
+<div class="workspace-form">
+  @if (notice()) {
+    <p class="st-body-s form-desc">{{ notice() }}</p>
+  } @else {
+    <p class="st-body-s form-desc">
+      Create a master password and choose a folder for your new Pendulum workspace.
+    </p>
+  }
+
+  <st-input-field label="Workspace Name" size="md">
+    <input
+      type="text"
+      stInput
+      placeholder="My Workspace"
+      [ngModel]="workspaceName()"
+      (ngModelChange)="onWorkspaceNameChange($event)"
+    />
+  </st-input-field>
+
+  <div class="location-row">
+    <st-input-field class="location-input" label="Location" size="md">
+      <input
+        type="text"
+        stInput
+        placeholder="/path/to/workspace"
+        [ngModel]="workspaceLocation()"
+        (ngModelChange)="onLocationChange($event)"
+      />
+    </st-input-field>
+    <button
+      stButton
+      variant="outline"
+      size="md"
+      type="button"
+      [disabled]="busy()"
+      (click)="browseFolder()"
+    >
+      Browse…
+    </button>
+  </div>
+
+  <st-input-field label="Master Password" size="md">
+    <input
+      [type]="showPassword() ? 'text' : 'password'"
+      stInput
+      placeholder="Create a master password"
+      [ngModel]="password()"
+      (ngModelChange)="password.set($event); error.set('')"
+    />
+    <button
+      suffix
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+      (click)="showPassword.set(!showPassword())"
+    >
+      <st-icon [name]="showPassword() ? 'eye-off' : 'eye'" size="sm"></st-icon>
+    </button>
+  </st-input-field>
+
+  <st-input-field
+    label="Confirm Master Password"
+    size="md"
+    [error]="passwordMismatch() || error() !== ''"
+    [message]="passwordMismatch() ? 'Passwords do not match.' : error()"
+  >
+    <input
+      [type]="showPassword() ? 'text' : 'password'"
+      stInput
+      placeholder="Re-enter master password"
+      [ngModel]="confirmPassword()"
+      (ngModelChange)="confirmPassword.set($event); error.set('')"
+      (keydown.enter)="submit()"
+    />
+  </st-input-field>
+
+  <st-toggle
+    size="sm"
+    label="Include starter example"
+    [checked]="includeStarter()"
+    (checkedChange)="includeStarter.set($event)"
+  ></st-toggle>
+
+  @if (showSubmitButton()) {
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [fullWidth]="true"
+      [disabled]="submitDisabled()"
+      (click)="submit()"
+    >
+      {{ busy() ? 'Creating…' : submitButtonLabel() }}
+    </button>
+  }
+</div>

@@ -1,0 +1,107 @@
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-4);
+  padding-top: var(--st-space-2);
+}
+
+.setting-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.setting-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-3);
+}
+
+.setting-desc {
+  color: var(--st-color-text-secondary);
+  margin: 0;
+}
+
+.about-header {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+}
+
+.about-icon {
+  color: var(--st-color-accent-default);
+}
+
+.about-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--st-space-2);
+  align-items: center;
+}
+
+.mono {
+  font-family: var(--st-font-mono);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.path-val {
+  word-break: break-all;
+}
+
+.tabular-metric {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--st-font-mono);
+}
+
+.diagnostics-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+}
+
+.crash-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-2);
+  padding: var(--st-space-2) var(--st-space-3);
+  border-radius: var(--st-border-radius-md);
+  border: 1px solid var(--st-color-feedback-error-border);
+  background-color: var(--st-color-feedback-error-subtle);
+}
+
+.crash-banner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-2);
+}
+
+.crash-preview {
+  margin: 0;
+  padding: var(--st-space-2);
+  max-height: 140px;
+  overflow: auto;
+  border-radius: var(--st-border-radius-sm);
+  background-color: var(--st-color-bg-raised);
+  border: 1px solid var(--st-color-border-subtle);
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.diag-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--st-space-2);
+}

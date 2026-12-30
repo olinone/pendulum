@@ -1,0 +1,127 @@
+<div class="breadcrumb-row">
+  <nav class="breadcrumb-nav" aria-label="Request location">
+    <button
+      stButton
+      variant="ghost"
+      size="md"
+      type="button"
+      class="crumb-btn crumb-collection"
+      [class.menu-open]="menuOpen()"
+      [stOverlay]="collectionPanel"
+      [(overlayOpen)]="menuOpen"
+      overlayPlacement="bottom-start"
+      [overlayOffset]="6"
+      [overlayFitViewport]="true"
+      [attr.aria-expanded]="menuOpen()"
+      aria-haspopup="menu"
+      aria-label="Change parent collection"
+      title="Change parent collection"
+      (click)="toggleMenu()"
+    >
+      <st-icon name="folder" class="sm crumb-icon"></st-icon>
+      <span class="crumb-text">{{ activeCollectionLabel() }}</span>
+      <st-icon name="expand-up-down" class="xs crumb-chevron" aria-hidden="true"></st-icon>
+    </button>
+
+    <st-icon name="arrow-right" size="xs" class="breadcrumb-sep" aria-hidden="true"></st-icon>
+
+    @if (editingName()) {
+      <div class="name-input-wrap">
+        <st-input-field size="md">
+          <input
+            #nameInput
+            type="text"
+            stInput
+            aria-label="Request name"
+            placeholder="Untitled Request"
+            [ngModel]="nameDraft()"
+            (ngModelChange)="nameDraft.set($event)"
+            (blur)="commitName()"
+            (keydown)="onNameKeydown($event)"
+          />
+        </st-input-field>
+      </div>
+    } @else {
+      <button
+        stButton
+        variant="ghost"
+        size="md"
+        type="button"
+        class="crumb-btn crumb-name"
+        aria-label="Rename request"
+        title="Click to rename"
+        (click)="startEditName()"
+      >
+        <span class="crumb-text">{{ displayRequestName() }}</span>
+        <st-icon name="edit" class="xs edit-hint-icon" aria-hidden="true"></st-icon>
+      </button>
+    }
+  </nav>
+
+  @if (workspace.activeRequestOrphaned()) {
+    <st-tag size="sm" stTheme="warning">Orphaned</st-tag>
+  }
+</div>
+
+<ng-template #collectionPanel>
+  <div class="collection-overlay-panel" role="menu" aria-label="Move to collection">
+    <st-divider
+      class="menu-divider"
+      label="Move to Collection"
+      [margin]="false"
+    ></st-divider>
+    <button
+      type="button"
+      role="menuitemradio"
+      class="menu-option-btn"
+      [class.is-active]="!workspace.activeCollectionId()"
+      [attr.aria-checked]="!workspace.activeCollectionId()"
+      (click)="selectCollection('')"
+    >
+      @if (!workspace.activeCollectionId()) {
+        <st-icon name="check" size="sm" class="check-icon"></st-icon>
+      } @else {
+        <span class="check-spacer" aria-hidden="true"></span>
+      }
+      <span class="option-label">Ungrouped</span>
+    </button>
+    @for (col of workspace.collections(); track col.id) {
+      <button
+        type="button"
+        role="menuitemradio"
+        class="menu-option-btn"
+        [class.is-active]="workspace.activeCollectionId() === col.id"
+        [attr.aria-checked]="workspace.activeCollectionId() === col.id"
+        (click)="selectCollection(col.id)"
+      >
+        @if (workspace.activeCollectionId() === col.id) {
+          <st-icon name="check" size="sm" class="check-icon"></st-icon>
+        } @else {
+          <span class="check-spacer" aria-hidden="true"></span>
+        }
+        <span class="option-label">{{ col.name }}</span>
+      </button>
+    }
+    <st-divider class="menu-divider" [margin]="false"></st-divider>
+    @if (workspace.activeCollectionId()) {
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-option-btn"
+        (click)="onEditCollection()"
+      >
+        <st-icon name="edit" size="sm" class="action-icon"></st-icon>
+        <span class="option-label">Edit Collection…</span>
+      </button>
+    }
+    <button
+      type="button"
+      role="menuitem"
+      class="menu-option-btn"
+      (click)="onCreateCollection()"
+    >
+      <st-icon name="plus" size="sm" class="action-icon"></st-icon>
+      <span class="option-label">New Collection</span>
+    </button>
+  </div>
+</ng-template>

@@ -1,0 +1,39 @@
+<st-modal-body>
+  <div class="branch-form">
+    <p class="st-body-s muted">
+      Branching from <strong>{{ currentBranch() }}</strong>
+    </p>
+
+    <st-input-field
+      label="Branch Name"
+      size="md"
+      [error]="error() !== ''"
+      [message]="error()"
+    >
+      <input
+        type="text"
+        stInput
+        placeholder="feat/my-branch"
+        [ngModel]="branchName()"
+        (ngModelChange)="branchName.set($event); error.set('')"
+        (keydown.enter)="submit()"
+      />
+    </st-input-field>
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <st-button-group justification="end">
+    <button stButton variant="secondary" size="md" type="button" (click)="cancel()">Cancel</button>
+    <button
+      stButton
+      variant="primary"
+      size="md"
+      type="button"
+      [disabled]="busy() || branchName().trim() === ''"
+      (click)="submit()"
+    >
+      {{ busy() ? 'Creating…' : 'Create Branch' }}
+    </button>
+  </st-button-group>
+</st-modal-footer>

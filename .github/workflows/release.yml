@@ -1,0 +1,325 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-version:
+    name: Check VERSION & Tag
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify version sync
+        run: ./scripts/sync-version.sh --check
+
+      - name: Compute release metadata
+        id: meta
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          TAG="v${VERSION}"
+          PRERELEASE="false"
+          if [[ "${VERSION}" == *"-"* ]]; then
+            PRERELEASE="true"
+          fi
+
+          SHOULD_RELEASE="true"
+          if git ls-remote --tags origin "refs/tags/${TAG}" | grep -q .; then
+            echo "Tag ${TAG} already exists on origin — skipping release."
+            SHOULD_RELEASE="false"
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Release metadata: version=${VERSION}, tag=${TAG}, prerelease=${PRERELEASE}, should_release=${SHOULD_RELEASE}"
+
+  frontend:
+    name: Angular Tests & Build
+    needs: check-version
+    if: needs.check-version.outputs.should_release == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: apps/desktop/frontend
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: apps/desktop/frontend
+        run: npm test -- --watch=false
+
+      - name: Build production bundle
+        working-directory: apps/desktop/frontend
+        run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: apps/desktop/frontend/dist
+          retention-days: 1
+
+  build-macos:
+    name: Build macOS (universal .dmg + CLI)
+    needs: [check-version, frontend]
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      TAG: ${{ needs.check-version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: apps/desktop/frontend/dist
+
+      - name: Build universal desktop and CLI binaries
+        env:
+          CGO_ENABLED: "1"
+          MACOSX_DEPLOYMENT_TARGET: "12.0"
+          CGO_CFLAGS: "-mmacosx-version-min=12.0"
+          CGO_LDFLAGS: "-mmacosx-version-min=12.0"
+        run: |
+          mkdir -p out stage/Pendulum.app/Contents/MacOS stage/Pendulum.app/Contents/Resources/bin
+
+          GOARCH=arm64 go build -tags production -trimpath -ldflags "-s -w -X main.AppVersion=${TAG}" -o build-desktop-arm64 ./apps/desktop
+          GOARCH=amd64 go build -tags production -trimpath -ldflags "-s -w -X main.AppVersion=${TAG}" -o build-desktop-amd64 ./apps/desktop
+          lipo -create -output stage/Pendulum.app/Contents/MacOS/pendulum build-desktop-arm64 build-desktop-amd64
+
+          CGO_ENABLED=0 GOARCH=arm64 go build -trimpath -ldflags "-s -w -X main.Version=${TAG}" -o build-cli-arm64 ./cmd/pendulum
+          CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.Version=${TAG}" -o build-cli-amd64 ./cmd/pendulum
+          lipo -create -output stage/Pendulum.app/Contents/Resources/bin/pendulum build-cli-arm64 build-cli-amd64
+
+          cp apps/desktop/build/darwin/icons.icns stage/Pendulum.app/Contents/Resources/icons.icns
+          cp apps/desktop/build/darwin/Info.plist stage/Pendulum.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" stage/Pendulum.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${VERSION}" stage/Pendulum.app/Contents/Info.plist
+
+          mkdir -p cli-arm64 cli-amd64
+          cp build-cli-arm64 cli-arm64/pendulum
+          cp build-cli-amd64 cli-amd64/pendulum
+          tar -czf "out/pendulum-cli-${VERSION}-darwin-arm64.tar.gz" -C cli-arm64 pendulum
+          tar -czf "out/pendulum-cli-${VERSION}-darwin-amd64.tar.gz" -C cli-amd64 pendulum
+
+      - name: Sign, package DMG, and optionally notarize
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+        run: |
+          DMG_PATH="out/Pendulum-${VERSION}-darwin-universal.dmg"
+          ln -s /Applications stage/Applications
+
+          if [[ -n "${APPLE_CERT_P12}" && -n "${APPLE_SIGN_IDENTITY}" ]]; then
+            echo "Developer ID certificate configured — signing and notarizing."
+            CERT_FILE="${RUNNER_TEMP}/cert.p12"
+            KEYCHAIN="${RUNNER_TEMP}/build.keychain-db"
+            echo "${APPLE_CERT_P12}" | base64 --decode > "${CERT_FILE}"
+            security create-keychain -p "temp-pass" "${KEYCHAIN}"
+            security set-keychain-settings -lut 21600 "${KEYCHAIN}"
+            security unlock-keychain -p "temp-pass" "${KEYCHAIN}"
+            security import "${CERT_FILE}" -k "${KEYCHAIN}" -P "${APPLE_CERT_PASSWORD}" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "temp-pass" "${KEYCHAIN}"
+            security list-keychains -d user -s "${KEYCHAIN}"
+
+            codesign --force --options runtime --timestamp --sign "${APPLE_SIGN_IDENTITY}" stage/Pendulum.app/Contents/Resources/bin/pendulum
+            codesign --force --deep --options runtime --timestamp --sign "${APPLE_SIGN_IDENTITY}" stage/Pendulum.app
+            codesign --verify --deep --strict stage/Pendulum.app
+
+            hdiutil create -volname "Pendulum" -srcfolder stage -ov -format UDZO "${DMG_PATH}"
+            codesign --force --timestamp --sign "${APPLE_SIGN_IDENTITY}" "${DMG_PATH}"
+
+            if [[ -n "${APPLE_API_KEY_ID}" && -n "${APPLE_API_ISSUER_ID}" && -n "${APPLE_API_KEY_P8}" ]]; then
+              KEY_FILE="${RUNNER_TEMP}/AuthKey.p8"
+              echo "${APPLE_API_KEY_P8}" | base64 --decode > "${KEY_FILE}"
+              xcrun notarytool submit "${DMG_PATH}" \
+                --key "${KEY_FILE}" \
+                --key-id "${APPLE_API_KEY_ID}" \
+                --issuer "${APPLE_API_ISSUER_ID}" \
+                --wait
+              xcrun stapler staple "${DMG_PATH}"
+              rm -f "${KEY_FILE}"
+            fi
+            rm -f "${CERT_FILE}"
+          else
+            echo "No Apple Developer certificate configured — ad-hoc signing."
+            xattr -cr stage/Pendulum.app
+            codesign --force --deep --sign - stage/Pendulum.app
+            codesign --verify --deep --strict stage/Pendulum.app
+            hdiutil create -volname "Pendulum" -srcfolder stage -ov -format UDZO "${DMG_PATH}"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: out/*
+          retention-days: 1
+
+  build-windows:
+    name: Build Windows (NSIS + portable .zip + CLI)
+    needs: [check-version, frontend]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      TAG: ${{ needs.check-version.outputs.tag }}
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: apps/desktop/frontend/dist
+
+      - name: Build Windows desktop and CLI binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out, stage-portable, cli-amd64, cli-arm64 | Out-Null
+
+          $env:GOARCH = "amd64"
+          go build -tags production -trimpath -ldflags "-s -w -H windowsgui -X main.AppVersion=$env:TAG" -o stage-portable/pendulum-desktop.exe ./apps/desktop
+          go build -trimpath -ldflags "-s -w -X main.Version=$env:TAG" -o stage-portable/pendulum.exe ./cmd/pendulum
+          Copy-Item stage-portable/pendulum.exe cli-amd64/pendulum.exe
+
+          $env:GOARCH = "arm64"
+          go build -trimpath -ldflags "-s -w -X main.Version=$env:TAG" -o cli-arm64/pendulum.exe ./cmd/pendulum
+
+          Compress-Archive -Path stage-portable/* -DestinationPath "out/Pendulum-$env:VERSION-windows-amd64.zip" -Force
+          Compress-Archive -Path cli-amd64/* -DestinationPath "out/pendulum-cli-$env:VERSION-windows-amd64.zip" -Force
+          Compress-Archive -Path cli-arm64/* -DestinationPath "out/pendulum-cli-$env:VERSION-windows-arm64.zip" -Force
+
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            $env:Path += ";C:\Program Files (x86)\NSIS"
+          }
+          $baseVersion = ($env:VERSION -split '-')[0]
+          $bootstrapper = "apps/desktop/build/windows/nsis/MicrosoftEdgeWebview2Setup.exe"
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $bootstrapper
+
+          $desktopBin = (Resolve-Path "stage-portable/pendulum-desktop.exe").Path
+          $cliBin = (Resolve-Path "stage-portable/pendulum.exe").Path
+          New-Item -ItemType Directory -Force -Path "apps/desktop/bin" | Out-Null
+
+          Push-Location "apps/desktop/build/windows/nsis"
+          makensis "-DINFO_PRODUCTVERSION=$baseVersion" "-DARG_WAILS_AMD64_BINARY=$desktopBin" "-DARG_PENDULUM_CLI_BINARY=$cliBin" project.nsi
+          Pop-Location
+
+          Move-Item "apps/desktop/bin/pendulum-amd64-installer.exe" "out/Pendulum-$env:VERSION-windows-amd64-installer.exe" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: out/*
+          retention-days: 1
+
+  build-linux:
+    name: Build Linux (.deb + .rpm + CLI)
+    needs: [check-version, frontend]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      TAG: ${{ needs.check-version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: apps/desktop/frontend/dist
+
+      - name: Install Linux dev libraries and nfpm
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+
+      - name: Build Linux binaries and packages
+        run: |
+          mkdir -p out apps/desktop/bin cli-amd64 cli-arm64
+
+          go build -tags production -trimpath -ldflags "-s -w -X main.AppVersion=${TAG}" -o apps/desktop/bin/pendulum-desktop ./apps/desktop
+          CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.Version=${TAG}" -o apps/desktop/bin/pendulum ./cmd/pendulum
+          CGO_ENABLED=0 GOARCH=arm64 go build -trimpath -ldflags "-s -w -X main.Version=${TAG}" -o cli-arm64/pendulum ./cmd/pendulum
+
+          cp apps/desktop/bin/pendulum cli-amd64/pendulum
+          tar -czf "out/pendulum-cli-${VERSION}-linux-amd64.tar.gz" -C cli-amd64 pendulum
+          tar -czf "out/pendulum-cli-${VERSION}-linux-arm64.tar.gz" -C cli-arm64 pendulum
+
+          pushd apps/desktop > /dev/null
+          VERSION="${VERSION}" GOARCH=amd64 "$(go env GOPATH)/bin/nfpm" package -p deb -f build/linux/nfpm/nfpm.yaml -t "../../out/pendulum_${VERSION}_amd64.deb"
+          VERSION="${VERSION}" GOARCH=amd64 "$(go env GOPATH)/bin/nfpm" package -p rpm -f build/linux/nfpm/nfpm.yaml -t "../../out/pendulum_${VERSION}_amd64.rpm"
+          popd > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: out/*
+          retention-days: 1
+
+  release:
+    name: Publish GitHub Release
+    needs: [check-version, build-macos, build-windows, build-linux]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      TAG: ${{ needs.check-version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        working-directory: dist
+        run: sha256sum * > checksums.txt
+
+      - name: Create tag and GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.check-version.outputs.tag }}
+          name: Pendulum ${{ needs.check-version.outputs.tag }}
+          prerelease: ${{ needs.check-version.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          files: dist/*
