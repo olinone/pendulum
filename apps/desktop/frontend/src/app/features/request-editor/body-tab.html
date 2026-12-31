@@ -14,10 +14,23 @@
       <st-segmented-control-item text="JSON" value="json"></st-segmented-control-item>
       <st-segmented-control-item text="Raw" value="raw"></st-segmented-control-item>
     </st-segmented-control>
+    <button
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      class="find-btn"
+      title="Find in body (⌘F)"
+      (click)="openFind()"
+    >
+      <span>Find</span>
+      <st-kbd size="sm" [keys]="['meta', 'f']"></st-kbd>
+    </button>
   }
 </div>
 @if (workspace.bodyEnabled()) {
   <app-code-editor
+    #bodyEditor
     [value]="workspace.bodyText()"
     [mode]="workspace.bodyMode()"
     [resolveContext]="workspace.resolveContext()"

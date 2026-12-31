@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, viewChild } from '@angular/core';
 import {
+  StrataButtonDirective,
+  StrataKbdComponent,
   StrataSegmentedControlComponent,
   StrataSegmentedControlItemComponent,
   StrataToggleComponent,
@@ -11,6 +13,8 @@ import { CodeEditorComponent } from '../../shared/ui/code-editor/code-editor';
   selector: 'app-body-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StrataButtonDirective,
+    StrataKbdComponent,
     StrataSegmentedControlComponent,
     StrataSegmentedControlItemComponent,
     StrataToggleComponent,
@@ -21,4 +25,9 @@ import { CodeEditorComponent } from '../../shared/ui/code-editor/code-editor';
 })
 export class BodyTabComponent {
   readonly workspace = inject(WorkspaceStore);
+  private readonly bodyEditor = viewChild<CodeEditorComponent>('bodyEditor');
+
+  openFind(): void {
+    this.bodyEditor()?.openSearch();
+  }
 }

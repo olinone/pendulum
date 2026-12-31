@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, viewChild } from '@angular/core';
 import {
   StrataActionMenuComponent,
   StrataActionMenuItemComponent,
   StrataActionMenuTriggerDirective,
   StrataButtonDirective,
   StrataIconComponent,
+  StrataKbdComponent,
   StrataMessageStateComponent,
   StrataSegmentedControlComponent,
   StrataSegmentedControlItemComponent,
@@ -29,6 +30,7 @@ import { ResponseTableComponent } from './response-table/response-table';
     StrataActionMenuTriggerDirective,
     StrataButtonDirective,
     StrataIconComponent,
+    StrataKbdComponent,
     StrataMessageStateComponent,
     StrataSegmentedControlComponent,
     StrataSegmentedControlItemComponent,
@@ -45,6 +47,7 @@ import { ResponseTableComponent } from './response-table/response-table';
 export class ResponseViewerComponent {
   readonly execution = inject(ExecutionStore);
   readonly workspace = inject(WorkspaceStore);
+  private readonly responseEditor = viewChild<CodeEditorComponent>('responseEditor');
 
   readonly copyAsCurl = output<void>();
   readonly methodColor = methodColor;
@@ -59,5 +62,9 @@ export class ResponseViewerComponent {
 
   selectHistoryEntry(entry: HistoryEntry): void {
     this.execution.selectHistoryEntry(entry);
+  }
+
+  openFind(): void {
+    this.responseEditor()?.openSearch();
   }
 }

@@ -48,6 +48,8 @@
   --cm-tok-punctuation: #7d9b98;
   --cm-tok-comment: #6b8280;
   --cm-tok-invalid: #dc2626;
+  --cm-selection-bg: rgba(13, 122, 114, 0.24);
+  --cm-selection-bg-unfocused: rgba(13, 122, 114, 0.14);
 
   --st-font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --st-border-radius-sm: 4px;
@@ -102,6 +104,8 @@
   --cm-tok-punctuation: #4b6966;
   --cm-tok-comment: #5c7a76;
   --cm-tok-invalid: #f87171;
+  --cm-selection-bg: rgba(44, 196, 181, 0.36);
+  --cm-selection-bg-unfocused: rgba(44, 196, 181, 0.20);
 }
 
 st-segmented-control {

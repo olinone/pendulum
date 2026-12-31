@@ -11,7 +11,7 @@ info:
   description: "Local, secure, Git-friendly REST client"
   copyright: "(c) 2026 Pendulum"
   comments: "Local, secure, Git-friendly REST client"
-  version: "0.9.2"
+  version: "0.9.3"
 
 # Dev mode configuration
 dev_mode:

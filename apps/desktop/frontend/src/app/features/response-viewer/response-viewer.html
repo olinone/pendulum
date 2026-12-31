@@ -115,6 +115,20 @@
               <st-segmented-control-item text="Raw" value="raw"></st-segmented-control-item>
               <st-segmented-control-item text="Table" value="table"></st-segmented-control-item>
             </st-segmented-control>
+            @if (execution.responseFormat() !== 'table') {
+              <button
+                stButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                class="find-btn"
+                title="Find in response (⌘F)"
+                (click)="openFind()"
+              >
+                <span>Find</span>
+                <st-kbd size="sm" [keys]="['meta', 'f']"></st-kbd>
+              </button>
+            }
           </div>
           @if (execution.responseFormat() === 'table') {
             <app-response-table
@@ -123,6 +137,7 @@
             ></app-response-table>
           } @else {
             <app-code-editor
+              #responseEditor
               [value]="execution.responseDisplayBody()"
               [mode]="execution.responseFormat() === 'pretty' ? 'json' : 'raw'"
               [readOnly]="true"

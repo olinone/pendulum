@@ -35,6 +35,10 @@
   gap: var(--st-space-3);
 }
 
+.find-btn {
+  margin-left: auto;
+}
+
 .response-body {
   margin-top: var(--st-space-3);
   display: flex;

@@ -1,5 +1,6 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 220px;
   border: 1px solid var(--st-color-border-subtle);
@@ -9,5 +10,7 @@
 }
 
 .editor-host {
+  flex: 1;
+  min-height: 0;
   height: 100%;
 }

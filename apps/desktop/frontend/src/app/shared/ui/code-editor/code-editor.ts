@@ -12,6 +12,7 @@ import {
 import { CompletionContext, CompletionResult, autocompletion } from '@codemirror/autocomplete';
 import { json } from '@codemirror/lang-json';
 import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language';
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { Compartment, EditorState, Extension } from '@codemirror/state';
 import {
   Decoration,
@@ -31,6 +32,8 @@ import {
   listCompletionCandidates,
   resolveTemplateToken,
 } from '../../utils/template-resolver';
+import { strataSearchPanel, toggleSearchPanel } from './code-editor-search-panel';
+import { searchMatchIndicator } from './code-editor-search-ui';
 import { strataEditorTheme, strataSyntaxHighlighting } from './code-editor-theme';
 
 function createTokenHighlightExtension(getCtx: () => ResolveContext | null): Extension {
@@ -197,7 +200,9 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy {
           lineNumbers(),
           foldGutter(),
           bracketMatching(),
-          keymap.of(foldKeymap),
+          highlightSelectionMatches(),
+          keymap.of([...foldKeymap, ...searchKeymap]),
+          EditorView.contentAttributes.of({ tabindex: '0' }),
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
         ]
@@ -212,8 +217,10 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy {
 
     const extensions: Extension[] = [
       ...baseExtensions,
+      strataSearchPanel(this.readOnly()),
       strataEditorTheme,
       strataSyntaxHighlighting,
+      searchMatchIndicator(),
       this.tokenCompartment.of(createTokenHighlightExtension(() => this.resolveContext())),
       this.langCompartment.of(this.mode() === 'json' ? json() : []),
     ];
@@ -225,6 +232,14 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy {
         extensions,
       }),
     });
+  }
+
+  openSearch(): void {
+    if (!this.view) {
+      return;
+    }
+    this.view.focus();
+    toggleSearchPanel(this.view);
   }
 
   ngOnDestroy(): void {
