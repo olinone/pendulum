@@ -106,13 +106,14 @@ func TestDownloadFileReportsProgress(t *testing.T) {
 }
 
 func TestAppBundleFromExe(t *testing.T) {
-	if got, ok := appBundleFromExe("/Applications/Pendulum.app/Contents/MacOS/pendulum"); !ok || got != "/Applications/Pendulum.app" {
-		t.Fatalf("expected /Applications/Pendulum.app, got %q (ok=%v)", got, ok)
+	want := filepath.FromSlash("/Applications/Pendulum.app")
+	if got, ok := appBundleFromExe(filepath.FromSlash("/Applications/Pendulum.app/Contents/MacOS/pendulum")); !ok || got != want {
+		t.Fatalf("expected %q, got %q (ok=%v)", want, got, ok)
 	}
-	if _, ok := appBundleFromExe("/tmp/pendulum.dev.app/Contents/MacOS/pendulum"); ok {
+	if _, ok := appBundleFromExe(filepath.FromSlash("/tmp/pendulum.dev.app/Contents/MacOS/pendulum")); ok {
 		t.Fatal("expected .dev.app to be rejected")
 	}
-	if _, ok := appBundleFromExe("/usr/local/bin/pendulum-desktop"); ok {
+	if _, ok := appBundleFromExe(filepath.FromSlash("/usr/local/bin/pendulum-desktop")); ok {
 		t.Fatal("expected bare binary to be rejected")
 	}
 }
