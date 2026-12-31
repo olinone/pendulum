@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import {
   DarkmodeService,
   ModalService,
@@ -11,7 +11,6 @@ import {
 } from 'ngx-strata';
 import {
   AppInfo,
-  UpdateCheckResult,
 } from '../../../bindings/github.com/olinone/pendulum/apps/desktop/models';
 import type { Status as CLIStatus } from '../../../bindings/github.com/olinone/pendulum/internal/cliinstall/models';
 import type { Status as DiagnosticsStatus } from '../../../bindings/github.com/olinone/pendulum/internal/diagnostics/models';
@@ -19,7 +18,8 @@ import {
   ProxySettings,
   Settings,
 } from '../../../bindings/github.com/olinone/pendulum/internal/settings/models';
-import { PendulumApi } from '../../core/api/pendulum-api';
+import { PendulumApi, UpdateProgress } from '../../core/api/pendulum-api';
+import { UpdateStore } from '../../core/state/update-store';
 import { APP_VERSION } from '../../core/version';
 import { SettingsAboutTabComponent } from './settings-about-tab/settings-about-tab';
 import { SettingsGeneralTabComponent } from './settings-general-tab/settings-general-tab';
@@ -31,7 +31,7 @@ export interface SettingsModalResult {
   appReset?: boolean;
 }
 
-type SettingsTab = 'general' | 'network' | 'security' | 'about';
+export type SettingsTab = 'general' | 'network' | 'security' | 'about';
 
 @Component({
   selector: 'app-settings-modal',
@@ -50,8 +50,11 @@ type SettingsTab = 'general' | 'network' | 'security' | 'about';
   templateUrl: './settings-modal.html',
   styleUrl: './settings-modal.css',
 })
-export class SettingsModalComponent implements OnInit {
+export class SettingsModalComponent implements OnInit, OnDestroy {
+  readonly initialTab = input<SettingsTab>('general');
+
   private readonly api = inject(PendulumApi);
+  readonly updates = inject(UpdateStore);
   private readonly modalRef = inject(StrataModalRef);
   private readonly darkmode = inject(DarkmodeService);
   private readonly modalService = inject(ModalService);
@@ -80,12 +83,20 @@ export class SettingsModalComponent implements OnInit {
   readonly cliError = signal('');
   readonly resetBusy = signal(false);
   readonly resetError = signal('');
-  readonly updateResult = signal<UpdateCheckResult | null>(null);
-  readonly checkingUpdates = signal(false);
+  readonly updating = signal(false);
+  readonly updateProgress = signal<UpdateProgress | null>(null);
+  readonly updateError = signal('');
 
   private lastSaved: Settings | undefined;
+  private offUpdateProgress: (() => void) | undefined;
 
   async ngOnInit(): Promise<void> {
+    this.activeTab.set(this.initialTab());
+    this.offUpdateProgress = this.api.onEventWithData<UpdateProgress>('update:progress', (p) => {
+      if (p) {
+        this.updateProgress.set(p);
+      }
+    });
     try {
       const [cfg, info, cli, diag] = await Promise.all([
         this.api.getSettings(),
@@ -199,21 +210,47 @@ export class SettingsModalComponent implements OnInit {
   }
 
   async checkForUpdates(): Promise<void> {
-    this.checkingUpdates.set(true);
+    await this.updates.check(false, this.appInfo()?.version || `v${APP_VERSION}`);
+  }
+
+  async installUpdate(): Promise<void> {
+    this.updateError.set('');
+    this.updating.set(true);
+    this.updateProgress.set({
+      stage: 'downloading',
+      bytesDownloaded: 0,
+      totalBytes: 0,
+      percent: 0,
+      message: 'Preparing update…',
+    });
     try {
-      const res = await this.api.checkForUpdates();
-      if (res) {
-        this.updateResult.set(res);
-      }
+      await this.api.installUpdate();
+    } catch (err) {
+      this.updating.set(false);
+      this.updateError.set(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async downloadUpdate(): Promise<void> {
+    const res = this.updates.result();
+    const url = res?.downloadUrl || res?.releaseUrl;
+    if (!url) {
+      return;
+    }
+    try {
+      await this.api.openExternalURL(url);
     } catch {
-      this.updateResult.set(
-        new UpdateCheckResult({
-          currentVersion: this.appInfo()?.version || `v${APP_VERSION}`,
-          message: 'Could not reach update server.',
-        }),
-      );
-    } finally {
-      this.checkingUpdates.set(false);
+    }
+  }
+
+  async openReleaseNotes(): Promise<void> {
+    const url = this.updates.result()?.releaseUrl;
+    if (!url) {
+      return;
+    }
+    try {
+      await this.api.openExternalURL(url);
+    } catch {
     }
   }
 
@@ -289,6 +326,10 @@ export class SettingsModalComponent implements OnInit {
       );
     } catch {
     }
+  }
+
+  ngOnDestroy(): void {
+    this.offUpdateProgress?.();
   }
 
   close(): void {

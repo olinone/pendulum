@@ -29,6 +29,7 @@ import {
   PresetItem,
 } from './core/state/models';
 import { SettingsStore } from './core/state/settings-store';
+import { UpdateStore } from './core/state/update-store';
 import { WorkspaceStore } from './core/state/workspace-store';
 import { ConsoleDockComponent } from './features/console-dock/console-dock';
 import { CollectionDrawerComponent } from './features/drawers/collection-drawer/collection-drawer';
@@ -71,6 +72,7 @@ import { TopNavbarComponent } from './features/top-navbar/top-navbar';
 export class App implements OnInit {
   private readonly api = inject(PendulumApi);
   private readonly settings = inject(SettingsStore);
+  private readonly updates = inject(UpdateStore);
   private readonly errorHandler = inject(GlobalErrorHandler);
   readonly workspace = inject(WorkspaceStore);
   private readonly execution = inject(ExecutionStore);
@@ -167,10 +169,12 @@ export class App implements OnInit {
         void this.workspace.fetchGitStatus();
       }
     }, 5 * 60 * 1000);
+    const stopUpdateChecks = this.updates.startPeriodicChecks();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibilityChange);
     this.destroyRef.onDestroy(() => {
       clearInterval(gitFetchTimer);
+      stopUpdateChecks();
       for (const fn of unregister) {
         fn();
       }

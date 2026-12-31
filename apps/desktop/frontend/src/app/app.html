@@ -164,6 +164,7 @@
         [consoleCount]="consoleItems().length"
         (toggleConsole)="toggleConsole()"
         (openSettings)="modals.openSettingsModal(closeDrawer)"
+        (openUpdate)="modals.openSettingsModal(closeDrawer, 'about')"
       ></app-status-bar>
     </div>
   }

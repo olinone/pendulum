@@ -33,3 +33,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.update-indicator-btn {
+  color: var(--st-color-accent-text);
+}
+
+.update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--st-border-radius-full);
+  background-color: var(--st-color-accent-default);
+  flex-shrink: 0;
+}
+
+.update-label {
+  font-size: var(--st-font-xs);
+  font-weight: var(--st-font-weight-medium);
+}

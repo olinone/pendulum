@@ -25,6 +25,20 @@
         <span class="proxy-label">{{ proxy.label }}</span>
       </button>
     }
+    @if (updates.availableVersion(); as ver) {
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="update-indicator-btn"
+        [attr.title]="'Pendulum ' + ver + ' is available — click to update'"
+        (click)="openUpdate.emit()"
+      >
+        <span class="update-dot" aria-hidden="true"></span>
+        <span class="update-label">Update {{ ver }}</span>
+      </button>
+    }
     <button
       stButton
       variant="ghost"

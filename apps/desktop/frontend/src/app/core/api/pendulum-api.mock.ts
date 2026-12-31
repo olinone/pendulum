@@ -19,6 +19,7 @@ export function createMockPendulumApi(overrides: Partial<PendulumApi> = {}): Pen
     cancelRequest: vi.fn().mockResolvedValue(undefined),
     changeMasterPassword: vi.fn(),
     checkForUpdates: vi.fn(),
+    installUpdate: vi.fn().mockResolvedValue(undefined),
     clearHistory: vi.fn(),
     cliStatus: vi.fn().mockResolvedValue({
       installed: false,
@@ -137,6 +138,7 @@ export function createMockPendulumApi(overrides: Partial<PendulumApi> = {}): Pen
     workspaceFingerprint: vi.fn().mockResolvedValue(''),
     workspaceStatus: vi.fn(),
     onEvent: vi.fn(() => () => undefined),
+    onEventWithData: vi.fn(() => () => undefined),
     ...overrides,
   };
 }

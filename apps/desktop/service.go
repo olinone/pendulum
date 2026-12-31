@@ -27,6 +27,7 @@ import (
 	"github.com/olinone/pendulum/internal/registry"
 	"github.com/olinone/pendulum/internal/runner"
 	"github.com/olinone/pendulum/internal/settings"
+	"github.com/olinone/pendulum/internal/updater"
 	"github.com/olinone/pendulum/internal/vault"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -49,6 +50,9 @@ type UpdateCheckResult struct {
 	LatestVersion   string `json:"latestVersion,omitempty"`
 	UpdateAvailable bool   `json:"updateAvailable"`
 	ReleaseURL      string `json:"releaseUrl,omitempty"`
+	DownloadURL     string `json:"downloadUrl,omitempty"`
+	CanSelfUpdate   bool   `json:"canSelfUpdate"`
+	SelfUpdateHint  string `json:"selfUpdateHint,omitempty"`
 	Message         string `json:"message"`
 }
 
@@ -888,8 +892,9 @@ func (s *PendulumService) CheckForUpdates() UpdateCheckResult {
 	}
 
 	var rel struct {
-		TagName string `json:"tag_name"`
-		HTMLURL string `json:"html_url"`
+		TagName string          `json:"tag_name"`
+		HTMLURL string          `json:"html_url"`
+		Assets  []updater.Asset `json:"assets"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil || rel.TagName == "" {
 		return UpdateCheckResult{
@@ -901,11 +906,21 @@ func (s *PendulumService) CheckForUpdates() UpdateCheckResult {
 	latest := strings.TrimSpace(rel.TagName)
 	current := strings.TrimSpace(AppVersion)
 	if latest != current && !strings.HasPrefix(current, latest) {
+		exe, _ := os.Executable()
+		selected := updater.SelectAssets(runtime.GOOS, exe, rel.Assets)
+		canSelf, hint := updater.CanSelfUpdate()
+		if canSelf && (selected.DownloadURL == "" || selected.ChecksumsURL == "") {
+			canSelf = false
+			hint = "Release is missing a verified package for this platform."
+		}
 		return UpdateCheckResult{
 			CurrentVersion:  current,
 			LatestVersion:   latest,
 			UpdateAvailable: true,
 			ReleaseURL:      rel.HTMLURL,
+			DownloadURL:     selected.DownloadURL,
+			CanSelfUpdate:   canSelf,
+			SelfUpdateHint:  hint,
 			Message:         fmt.Sprintf("Update available: %s (you have %s).", latest, current),
 		}
 	}
@@ -915,6 +930,62 @@ func (s *PendulumService) CheckForUpdates() UpdateCheckResult {
 		ReleaseURL:     rel.HTMLURL,
 		Message:        fmt.Sprintf("You're up to date (%s).", current),
 	}
+}
+
+func (s *PendulumService) InstallUpdate() error {
+	apiClient := &http.Client{Timeout: 15 * time.Second}
+	dlClient := &http.Client{Timeout: 10 * time.Minute}
+	if cfg, err := settings.Load(); err == nil {
+		if proxyFunc, _, err := runner.BuildProxyFunc(cfg.Proxy); err == nil {
+			tr := &http.Transport{Proxy: proxyFunc}
+			apiClient.Transport = tr
+			dlClient.Transport = tr
+		}
+	}
+
+	req, err := http.NewRequest(http.MethodGet, releasesAPIURL, nil)
+	if err != nil {
+		return fmt.Errorf("build release request: %w", err)
+	}
+	req.Header.Set("User-Agent", pendulum.UserAgent())
+	req.Header.Set("Accept", "application/vnd.github+json")
+
+	resp, err := apiClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("could not reach update server: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("update server returned HTTP %d", resp.StatusCode)
+	}
+
+	var rel struct {
+		TagName string          `json:"tag_name"`
+		Assets  []updater.Asset `json:"assets"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
+		return fmt.Errorf("parse release metadata: %w", err)
+	}
+
+	exe, _ := os.Executable()
+	selected := updater.SelectAssets(runtime.GOOS, exe, rel.Assets)
+	err = updater.Apply(context.Background(), dlClient, pendulum.UserAgent(), selected, func(p updater.Progress) {
+		if app := application.Get(); app != nil {
+			app.Event.Emit("update:progress", p)
+		}
+	})
+	if err != nil {
+		return err
+	}
+
+	s.keyStore.Lock()
+	time.AfterFunc(300*time.Millisecond, func() {
+		if app := application.Get(); app != nil {
+			app.Quit()
+		}
+	})
+	return nil
 }
 
 func (s *PendulumService) SaveResponseFile(defaultName, content string) (string, error) {

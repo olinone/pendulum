@@ -21,6 +21,7 @@ import {
 import {
   SettingsModalComponent,
   SettingsModalResult,
+  SettingsTab,
 } from '../../modals/settings-modal/settings-modal';
 import {
   WorkspaceSettingsModalComponent,
@@ -161,7 +162,7 @@ export class WorkspaceModalsService {
     });
   }
 
-  openSettingsModal(closeDrawer: () => void): void {
+  openSettingsModal(closeDrawer: () => void, initialTab: SettingsTab = 'general'): void {
     if (this.settingsModalOpen) {
       return;
     }
@@ -171,6 +172,7 @@ export class WorkspaceModalsService {
       title: 'Settings',
       size: 'md',
       variant: 'raised',
+      inputs: { initialTab },
       onModalClosed: (result) => {
         this.settingsModalOpen = false;
         const res = result as SettingsModalResult | undefined;

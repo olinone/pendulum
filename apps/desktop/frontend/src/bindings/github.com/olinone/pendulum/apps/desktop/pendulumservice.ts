@@ -274,6 +274,10 @@ export function InstallCLI(): $CancellablePromise<cliinstall$0.Status> {
     });
 }
 
+export function InstallUpdate(): $CancellablePromise<void> {
+    return $Call.ByID(572813607);
+}
+
 /**
  * ListHistory returns execution history for the active workspace (newest first).
  */

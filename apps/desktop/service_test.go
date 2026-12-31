@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/olinone/pendulum/internal/bundle"
 	"github.com/olinone/pendulum/internal/diagnostics"
 	"github.com/olinone/pendulum/internal/settings"
+	"github.com/olinone/pendulum/internal/updater"
 	"github.com/olinone/pendulum/internal/vault"
 )
 
@@ -406,12 +408,21 @@ func TestServiceAppInfoAndCheckForUpdates(t *testing.T) {
 
 	var statusCode int
 	var respTag string
+	mockAssets := []updater.Asset{
+		{Name: "checksums.txt", BrowserDownloadURL: "https://example.com/checksums.txt"},
+		{Name: "Pendulum-1.1.0-darwin-universal.dmg", BrowserDownloadURL: "https://example.com/Pendulum-1.1.0-darwin-universal.dmg"},
+		{Name: "pendulum-cli-1.1.0-windows-amd64.zip", BrowserDownloadURL: "https://example.com/pendulum-cli-1.1.0-windows-amd64.zip"},
+		{Name: "Pendulum-1.1.0-windows-amd64-installer.exe", BrowserDownloadURL: "https://example.com/Pendulum-1.1.0-windows-amd64-installer.exe"},
+		{Name: "Pendulum-1.1.0-windows-amd64.zip", BrowserDownloadURL: "https://example.com/Pendulum-1.1.0-windows-amd64.zip"},
+		{Name: "pendulum_1.1.0_amd64.deb", BrowserDownloadURL: "https://example.com/pendulum_1.1.0_amd64.deb"},
+	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(statusCode)
 		if statusCode == http.StatusOK {
-			_ = json.NewEncoder(w).Encode(map[string]string{
+			_ = json.NewEncoder(w).Encode(map[string]any{
 				"tag_name": respTag,
 				"html_url": "https://example.com/releases/" + respTag,
+				"assets":   mockAssets,
 			})
 		}
 	}))
@@ -434,8 +445,13 @@ func TestServiceAppInfoAndCheckForUpdates(t *testing.T) {
 
 	// Update available
 	statusCode, respTag = http.StatusOK, "v1.1.0"
-	if res := svc.CheckForUpdates(); !res.UpdateAvailable || res.LatestVersion != "v1.1.0" {
+	res := svc.CheckForUpdates()
+	if !res.UpdateAvailable || res.LatestVersion != "v1.1.0" {
 		t.Fatalf("expected update v1.1.0 available, got %+v", res)
+	}
+	exe, _ := os.Executable()
+	if want := updater.SelectAssets(runtime.GOOS, exe, mockAssets).DownloadURL; res.DownloadURL != want {
+		t.Fatalf("DownloadURL = %q, want %q", res.DownloadURL, want)
 	}
 
 	// HTTP 404

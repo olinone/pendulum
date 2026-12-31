@@ -2,9 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideIcons, provideStrata } from 'ngx-strata';
+import { UpdateCheckResult } from '../../../bindings/github.com/olinone/pendulum/apps/desktop/models';
 import { PendulumApi } from '../../core/api/pendulum-api';
 import { createMockPendulumApi } from '../../core/api/pendulum-api.mock';
 import { SettingsStore } from '../../core/state/settings-store';
+import { UpdateStore } from '../../core/state/update-store';
 import { APP_ICONS } from '../../shared/utils/icon.config';
 import { StatusBarComponent } from './status-bar';
 
@@ -75,5 +77,31 @@ describe('StatusBarComponent', () => {
 
     expect(toggled).toBe(1);
     expect(openedSettings).toBe(1);
+  });
+
+  it('shows update indicator pill when an update is available and emits openUpdate on click', () => {
+    const updates = TestBed.inject(UpdateStore);
+    let openedUpdate = 0;
+    component.openUpdate.subscribe(() => openedUpdate++);
+
+    expect(fixture.nativeElement.querySelector('.update-indicator-btn')).toBeNull();
+
+    updates.result.set(
+      new UpdateCheckResult({
+        currentVersion: 'v0.9.1',
+        latestVersion: 'v0.9.2',
+        updateAvailable: true,
+        message: 'Update available: v0.9.2',
+      }),
+    );
+    fixture.detectChanges();
+
+    const updateBtn = fixture.nativeElement.querySelector(
+      '.update-indicator-btn',
+    ) as HTMLButtonElement;
+    expect(updateBtn).toBeTruthy();
+    expect(updateBtn.textContent).toContain('Update v0.9.2');
+    updateBtn.click();
+    expect(openedUpdate).toBe(1);
   });
 });

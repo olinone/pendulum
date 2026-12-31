@@ -89,6 +89,9 @@ export class UpdateCheckResult {
     "latestVersion"?: string;
     "updateAvailable": boolean;
     "releaseUrl"?: string;
+    "downloadUrl"?: string;
+    "canSelfUpdate": boolean;
+    "selfUpdateHint"?: string;
     "message": string;
 
     /** Creates a new UpdateCheckResult instance. */
@@ -98,6 +101,9 @@ export class UpdateCheckResult {
         }
         if (!("updateAvailable" in $$source)) {
             this["updateAvailable"] = false;
+        }
+        if (!("canSelfUpdate" in $$source)) {
+            this["canSelfUpdate"] = false;
         }
         if (!("message" in $$source)) {
             this["message"] = "";

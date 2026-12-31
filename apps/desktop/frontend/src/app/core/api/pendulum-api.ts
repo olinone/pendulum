@@ -33,6 +33,14 @@ import type {
   WorkspaceSnapshot,
 } from '../../../bindings/github.com/olinone/pendulum/internal/vault/models';
 
+export interface UpdateProgress {
+  stage: 'downloading' | 'verifying' | 'installing' | 'restarting';
+  bytesDownloaded: number;
+  totalBytes: number;
+  percent: number;
+  message: string;
+}
+
 /**
  * Injectable facade around Wails v3 auto-generated `PendulumService` bindings
  * and runtime events so stores and components remain fully unit-testable.
@@ -86,6 +94,10 @@ export class PendulumApi {
 
   checkForUpdates(): Promise<UpdateCheckResult> {
     return PendulumService.CheckForUpdates();
+  }
+
+  installUpdate(): Promise<void> {
+    return PendulumService.InstallUpdate();
   }
 
   clearHistory(): Promise<void> {
@@ -359,5 +371,11 @@ export class PendulumApi {
 
   onEvent(name: string, callback: () => void): () => void {
     return Events.On(name, callback);
+  }
+
+  onEventWithData<T>(name: string, callback: (data: T) => void): () => void {
+    return Events.On(name, (ev) => {
+      callback(ev.data as T);
+    });
   }
 }

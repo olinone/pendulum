@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { StrataButtonDirective, StrataIconComponent, StrataKbdComponent } from 'ngx-strata';
 import { SettingsStore } from '../../core/state/settings-store';
+import { UpdateStore } from '../../core/state/update-store';
 
 @Component({
   selector: 'app-status-bar',
@@ -11,10 +12,12 @@ import { SettingsStore } from '../../core/state/settings-store';
 })
 export class StatusBarComponent {
   readonly settings = inject(SettingsStore);
+  readonly updates = inject(UpdateStore);
   readonly consoleCount = input.required<number>();
 
   readonly toggleConsole = output<void>();
   readonly openSettings = output<void>();
+  readonly openUpdate = output<void>();
 
   readonly proxyIndicator = computed<{ label: string; title: string } | null>(() => {
     const mode = this.settings.proxyMode();
