@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import {
+  ModalService,
   StrataButtonDirective,
+  StrataIconComponent,
   StrataKbdComponent,
   StrataSelectItemComponent,
   StrataSelectTriggerDirective,
@@ -11,6 +13,7 @@ import {
 import { ExecutionStore } from '../../core/state/execution-store';
 import { HTTP_METHODS, methodColor } from '../../core/state/models';
 import { WorkspaceStore } from '../../core/state/workspace-store';
+import { TemplateHelpModalComponent } from '../../modals/template-help-modal/template-help-modal';
 import { VarInputComponent } from '../../shared/ui/var-input/var-input';
 import { RequestBreadcrumbComponent } from './request-breadcrumb/request-breadcrumb';
 
@@ -20,6 +23,7 @@ import { RequestBreadcrumbComponent } from './request-breadcrumb/request-breadcr
   imports: [
     RequestBreadcrumbComponent,
     StrataButtonDirective,
+    StrataIconComponent,
     StrataKbdComponent,
     StrataSelectItemComponent,
     StrataSelectTriggerDirective,
@@ -34,6 +38,7 @@ import { RequestBreadcrumbComponent } from './request-breadcrumb/request-breadcr
 export class RequestHeaderComponent {
   readonly workspace = inject(WorkspaceStore);
   readonly execution = inject(ExecutionStore);
+  private readonly modalService = inject(ModalService);
 
   readonly showResolutionPanel = signal(false);
   readonly methods = HTTP_METHODS;
@@ -60,5 +65,14 @@ export class RequestHeaderComponent {
     if (!this.sendDisabled()) {
       this.send.emit();
     }
+  }
+
+  openTemplateHelp(): void {
+    this.modalService.showModal({
+      component: TemplateHelpModalComponent,
+      title: 'Variables & Runtime Helpers',
+      size: 'lg',
+      variant: 'raised',
+    });
   }
 }

@@ -52,6 +52,22 @@ describe('template-resolver', () => {
       expect(iso.found).toBe(true);
       expect(iso.value).toContain('T');
 
+      const ulid = resolveTemplateToken('{[ulid]}', ctx);
+      expect(ulid.found).toBe(true);
+      expect(ulid.scopeKind).toBe('helper');
+
+      const date = resolveTemplateToken('{[date]}', ctx);
+      expect(date.found).toBe(true);
+      expect(date.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      const email = resolveTemplateToken('{[randomEmail]}', ctx);
+      expect(email.found).toBe(true);
+      expect(email.value).toContain('@example.com');
+
+      const httpDate = resolveTemplateToken('{[httpDate]}', ctx);
+      expect(httpDate.found).toBe(true);
+      expect(httpDate.value).toContain('GMT');
+
       const unknown = resolveTemplateToken('{[nope]}', ctx);
       expect(unknown.found).toBe(false);
       expect(unknown.scopeKind).toBe('unresolved');
@@ -111,10 +127,31 @@ describe('template-resolver', () => {
     it('filters helper candidates by query', () => {
       const ctx = createContext();
       const all = listCompletionCandidates('helper', '', ctx);
-      expect(all.map((c) => c.name)).toEqual(['uuid', 'timestamp', 'timestampMs', 'isoTimestamp']);
+      expect(all.map((c) => c.name)).toEqual([
+        'uuid',
+        'ulid',
+        'nanoid',
+        'randomHex',
+        'randomInt',
+        'randomBool',
+        'randomEmail',
+        'timestamp',
+        'timestampMs',
+        'isoTimestamp',
+        'date',
+        'tomorrow',
+        'yesterday',
+        'time',
+        'httpDate',
+      ]);
 
       const filtered = listCompletionCandidates('helper', 'time', ctx);
-      expect(filtered.map((c) => c.name)).toEqual(['timestamp', 'timestampMs', 'isoTimestamp']);
+      expect(filtered.map((c) => c.name)).toEqual([
+        'timestamp',
+        'timestampMs',
+        'isoTimestamp',
+        'time',
+      ]);
     });
 
     it('deduplicates variables by highest-precedence scope and masks secrets', () => {

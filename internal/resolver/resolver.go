@@ -2,7 +2,10 @@ package resolver
 
 import (
 	"crypto/rand"
+	"encoding/hex"
 	"fmt"
+	"math/big"
+	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
@@ -155,12 +158,34 @@ func evalHelper(name string) (string, bool) {
 	switch name {
 	case "uuid":
 		return newUUIDv4(), true
+	case "ulid":
+		return newULID(), true
+	case "nanoid":
+		return newNanoID(), true
+	case "randomHex":
+		return newRandomHex(16), true
+	case "randomInt":
+		return newRandomInt(1_000_000), true
+	case "randomBool":
+		return newRandomBool(), true
+	case "randomEmail":
+		return "test-" + newRandomHex(4) + "@example.com", true
 	case "timestamp":
 		return strconv.FormatInt(time.Now().Unix(), 10), true
 	case "timestampMs":
 		return strconv.FormatInt(time.Now().UnixMilli(), 10), true
 	case "isoTimestamp":
 		return time.Now().UTC().Format(time.RFC3339), true
+	case "date":
+		return time.Now().UTC().Format("2006-01-02"), true
+	case "tomorrow":
+		return time.Now().UTC().AddDate(0, 0, 1).Format("2006-01-02"), true
+	case "yesterday":
+		return time.Now().UTC().AddDate(0, 0, -1).Format("2006-01-02"), true
+	case "time":
+		return time.Now().UTC().Format("15:04:05"), true
+	case "httpDate":
+		return time.Now().UTC().Format(http.TimeFormat), true
 	default:
 		return "", false
 	}
@@ -173,4 +198,65 @@ func newUUIDv4() string {
 	b[8] = (b[8] & 0x3f) | 0x80
 	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",
 		b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+const crockfordBase32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+func newULID() string {
+	ms := uint64(time.Now().UTC().UnixMilli())
+	var out [26]byte
+	for i := 9; i >= 0; i-- {
+		out[i] = crockfordBase32[ms&31]
+		ms >>= 5
+	}
+	var rnd [10]byte
+	_, _ = rand.Read(rnd[:])
+	// Encode 80 random bits into 16 Crockford Base32 chars (10 bytes = 2 groups of 5 bytes -> 8 chars).
+	for g := 0; g < 2; g++ {
+		src := rnd[g*5 : g*5+5]
+		dst := out[10+g*8 : 10+g*8+8]
+		dst[0] = crockfordBase32[(src[0]&0xf8)>>3]
+		dst[1] = crockfordBase32[((src[0]&0x07)<<2)|((src[1]&0xc0)>>6)]
+		dst[2] = crockfordBase32[(src[1]&0x3e)>>1]
+		dst[3] = crockfordBase32[((src[1]&0x01)<<4)|((src[2]&0xf0)>>4)]
+		dst[4] = crockfordBase32[((src[2]&0x0f)<<1)|((src[3]&0x80)>>7)]
+		dst[5] = crockfordBase32[(src[3]&0x7c)>>2]
+		dst[6] = crockfordBase32[((src[3]&0x03)<<3)|((src[4]&0xe0)>>5)]
+		dst[7] = crockfordBase32[src[4]&0x1f]
+	}
+	return string(out[:])
+}
+
+const nanoidAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-"
+
+func newNanoID() string {
+	var b [21]byte
+	_, _ = rand.Read(b[:])
+	for i := range b {
+		b[i] = nanoidAlphabet[b[i]&63]
+	}
+	return string(b[:])
+}
+
+func newRandomHex(numBytes int) string {
+	b := make([]byte, numBytes)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func newRandomInt(max int64) string {
+	n, err := rand.Int(rand.Reader, big.NewInt(max))
+	if err != nil {
+		return "0"
+	}
+	return n.String()
+}
+
+func newRandomBool() string {
+	var b [1]byte
+	_, _ = rand.Read(b[:])
+	if b[0]&1 == 1 {
+		return "true"
+	}
+	return "false"
 }

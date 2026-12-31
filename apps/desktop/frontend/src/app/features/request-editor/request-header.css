@@ -176,3 +176,10 @@
 .dot-unresolved {
   background-color: #ef4444;
 }
+
+.legend-help-btn {
+  padding: 0 4px;
+  min-width: auto;
+  height: 20px;
+  color: var(--st-color-text-secondary);
+}

@@ -158,6 +158,18 @@
       <span class="legend-item"> <span class="legend-dot dot-global"></span>Global </span>
       <span class="legend-item"> <span class="legend-dot dot-helper"></span>Helper </span>
       <span class="legend-item"> <span class="legend-dot dot-unresolved"></span>Unresolved </span>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="legend-help-btn"
+        aria-label="Variable resolution and runtime helpers reference"
+        title="Variables & runtime helpers"
+        (click)="openTemplateHelp()"
+      >
+        <st-icon name="question" size="sm"></st-icon>
+      </button>
     </div>
   </div>
 </div>

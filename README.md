@@ -32,9 +32,11 @@
   JSON/raw editor (CodeMirror 6), timeout, HTTP/SOCKS proxy, and TLS/CA
   overrides
 - Reusable variable presets with optional environment overrides
-- Scoped templates (`{{var}}`) and runtime helpers (`{[uuid]}`, `{[timestamp]}`,
-  `{[timestampMs]}`, `{[isoTimestamp]}`) with inline highlighting and
-  autocomplete
+- Scoped templates (`{{var}}`) and runtime helpers (`{[uuid]}`, `{[ulid]}`,
+  `{[nanoid]}`, `{[randomHex]}`, `{[randomInt]}`, `{[randomBool]}`,
+  `{[randomEmail]}`, `{[timestamp]}`, `{[timestampMs]}`, `{[isoTimestamp]}`,
+  `{[date]}`, `{[tomorrow]}`, `{[yesterday]}`, `{[time]}`, `{[httpDate]}`) with
+  inline highlighting, autocomplete, and an in-app reference
 - Precedence: `CLI override > preset > collection > env > global`
 - OpenAPI 2.0 / 3.0 / 3.1 / 3.2 import and non-destructive sync diff
 - cURL import, Copy as cURL (masked or resolved), and bundle export

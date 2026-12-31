@@ -1,0 +1,92 @@
+<st-modal-body>
+  <div class="help-shell">
+    <section class="help-section">
+      <div class="section-heading">
+        <h3 class="section-title">Variable Resolution &amp; Precedence</h3>
+        <p class="st-body-xs section-desc">
+          Use <code>{{ '{{var}}' }}</code> for scoped variables and
+          <code>{{ '{[helper]}' }}</code> for runtime helpers. Type
+          <code>{{ '{{' }}</code> or <code>{{ '{[' }}</code> in the URL, params, headers, auth, or
+          body for autocomplete.
+        </p>
+      </div>
+
+      <div class="precedence-row">
+        <span class="st-label">Precedence</span>
+        <span class="precedence-chain">
+          CLI override &gt; Preset &gt; Collection &gt; Env &gt; Global
+        </span>
+      </div>
+
+      <div class="scope-grid">
+        @for (scope of scopes; track scope.label) {
+          <div class="scope-card">
+            <span class="scope-name">
+              <span [class]="'legend-dot ' + scope.dotClass" aria-hidden="true"></span>
+              <span>{{ scope.label }}</span>
+            </span>
+            <span class="st-body-xs scope-desc">{{ scope.description }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <st-divider [margin]="false"></st-divider>
+
+    <section class="help-section">
+      <div class="section-heading">
+        <h3 class="section-title">Runtime Helpers</h3>
+        <p class="st-body-xs section-desc">
+          Evaluated fresh on every request send before variable substitution.
+        </p>
+      </div>
+
+      @for (group of helperGroups; track group.category) {
+        <div class="helper-group">
+          <span class="st-label">{{ group.category }}</span>
+          <table class="helper-table">
+            <thead>
+              <tr>
+                <th scope="col" class="st-label">Token</th>
+                <th scope="col" class="st-label">Description</th>
+                <th scope="col" class="st-label">Example / Preview</th>
+                <th scope="col" class="st-label action-col">Copy</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of group.items; track h.name) {
+                <tr>
+                  <td class="token-cell">
+                    <span class="helper-token">{{ '{[' + h.name + ']}' }}</span>
+                  </td>
+                  <td class="st-body-xs desc-cell">{{ h.description }}</td>
+                  <td class="preview-cell">{{ h.preview }}</td>
+                  <td class="action-col">
+                    <button
+                      stButton
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      [attr.aria-label]="'Copy ' + '{[' + h.name + ']}'"
+                      [title]="copiedHelper() === h.name ? 'Copied' : 'Copy token'"
+                      (click)="copyHelper(h.name)"
+                    >
+                      <st-icon
+                        [name]="copiedHelper() === h.name ? 'check' : 'clipboard'"
+                        size="xs"
+                      ></st-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+</st-modal-body>
+
+<st-modal-footer>
+  <button stButton variant="primary" size="md" type="button" (click)="close()">Done</button>
+</st-modal-footer>

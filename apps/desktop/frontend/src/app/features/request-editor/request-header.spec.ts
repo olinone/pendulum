@@ -1,12 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideIcons, provideStrata } from 'ngx-strata';
+import { ModalService, provideIcons, provideStrata } from 'ngx-strata';
 import { Request as VaultRequest } from '../../../bindings/github.com/olinone/pendulum/internal/vault/models';
 import { PendulumApi } from '../../core/api/pendulum-api';
 import { createMockPendulumApi } from '../../core/api/pendulum-api.mock';
 import { emptyAuthState } from '../../core/state/models';
 import { WorkspaceStore } from '../../core/state/workspace-store';
+import { TemplateHelpModalComponent } from '../../modals/template-help-modal/template-help-modal';
 import { APP_ICONS } from '../../shared/utils/icon.config';
 import { RequestHeaderComponent } from './request-header';
 
@@ -146,5 +147,23 @@ describe('RequestHeaderComponent', () => {
     expect(created).toBe(1);
     expect(saves).toBe(1);
     expect(sends).toBe(1);
+  });
+
+  it('opens the template help modal when clicking the legend help button', () => {
+    const modalService = TestBed.inject(ModalService);
+    const spy = vi.spyOn(modalService, 'showModal').mockReturnValue({} as any);
+
+    const helpBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Variable resolution and runtime helpers reference"]',
+    ) as HTMLButtonElement;
+    expect(helpBtn).toBeTruthy();
+    helpBtn.click();
+
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        component: TemplateHelpModalComponent,
+        title: 'Variables & Runtime Helpers',
+      }),
+    );
   });
 });

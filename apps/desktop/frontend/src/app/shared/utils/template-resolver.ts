@@ -34,11 +34,112 @@ export interface CompletionCandidate {
   value: string;
 }
 
-const HELPERS: readonly { name: string; preview: () => string }[] = [
-  { name: 'uuid', preview: () => 'UUID v4 (runtime)' },
-  { name: 'timestamp', preview: () => String(Math.floor(Date.now() / 1000)) },
-  { name: 'timestampMs', preview: () => String(Date.now()) },
-  { name: 'isoTimestamp', preview: () => new Date().toISOString() },
+export interface RuntimeHelperDef {
+  name: string;
+  category: 'IDs & Random' | 'Dates & Times';
+  description: string;
+  preview: () => string;
+}
+
+function formatUtcDate(offsetDays = 0): string {
+  const d = new Date();
+  if (offsetDays !== 0) {
+    d.setUTCDate(d.getUTCDate() + offsetDays);
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+export const RUNTIME_HELPERS: readonly RuntimeHelperDef[] = [
+  {
+    name: 'uuid',
+    category: 'IDs & Random',
+    description: 'Random UUID v4 identifier',
+    preview: () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx',
+  },
+  {
+    name: 'ulid',
+    category: 'IDs & Random',
+    description: 'Sortable 26-char ULID',
+    preview: () => '26-char ULID (runtime)',
+  },
+  {
+    name: 'nanoid',
+    category: 'IDs & Random',
+    description: 'URL-safe 21-char NanoID',
+    preview: () => '21-char NanoID (runtime)',
+  },
+  {
+    name: 'randomHex',
+    category: 'IDs & Random',
+    description: '32-char crypto-random hex string',
+    preview: () => '32-char hex (runtime)',
+  },
+  {
+    name: 'randomInt',
+    category: 'IDs & Random',
+    description: 'Random integer from 0 to 999,999',
+    preview: () => '0–999999 (runtime)',
+  },
+  {
+    name: 'randomBool',
+    category: 'IDs & Random',
+    description: 'Random boolean value',
+    preview: () => 'true | false (runtime)',
+  },
+  {
+    name: 'randomEmail',
+    category: 'IDs & Random',
+    description: 'Unique test email address',
+    preview: () => 'test-xxxxxxxx@example.com',
+  },
+  {
+    name: 'timestamp',
+    category: 'Dates & Times',
+    description: 'Current Unix timestamp (seconds)',
+    preview: () => String(Math.floor(Date.now() / 1000)),
+  },
+  {
+    name: 'timestampMs',
+    category: 'Dates & Times',
+    description: 'Current Unix timestamp (milliseconds)',
+    preview: () => String(Date.now()),
+  },
+  {
+    name: 'isoTimestamp',
+    category: 'Dates & Times',
+    description: 'Current UTC timestamp (RFC 3339)',
+    preview: () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  },
+  {
+    name: 'date',
+    category: 'Dates & Times',
+    description: "Today's UTC date (YYYY-MM-DD)",
+    preview: () => formatUtcDate(0),
+  },
+  {
+    name: 'tomorrow',
+    category: 'Dates & Times',
+    description: "Tomorrow's UTC date (YYYY-MM-DD)",
+    preview: () => formatUtcDate(1),
+  },
+  {
+    name: 'yesterday',
+    category: 'Dates & Times',
+    description: "Yesterday's UTC date (YYYY-MM-DD)",
+    preview: () => formatUtcDate(-1),
+  },
+  {
+    name: 'time',
+    category: 'Dates & Times',
+    description: 'Current UTC time (HH:MM:SS)',
+    preview: () => new Date().toISOString().slice(11, 19),
+  },
+  {
+    name: 'httpDate',
+    category: 'Dates & Times',
+    description: 'Current UTC date (RFC 1123 HTTP format)',
+    preview: () => new Date().toUTCString(),
+  },
 ];
 
 export function listCompletionCandidates(
@@ -49,7 +150,7 @@ export function listCompletionCandidates(
   const q = query.trim().toLowerCase();
 
   if (kind === 'helper') {
-    return HELPERS.filter((h) => !q || h.name.toLowerCase().includes(q)).map((h) => ({
+    return RUNTIME_HELPERS.filter((h) => !q || h.name.toLowerCase().includes(q)).map((h) => ({
       kind: 'helper',
       scopeKind: 'helper',
       name: h.name,
@@ -104,58 +205,27 @@ export function resolveTemplateToken(
 ): ResolvedToken {
   if (rawToken.startsWith('{[') && rawToken.endsWith(']}')) {
     const name = rawToken.slice(2, -2).trim();
-    switch (name) {
-      case 'uuid':
-        return {
-          kind: 'helper',
-          scopeKind: 'helper',
-          name,
-          found: true,
-          value: 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx (runtime)',
-          scope: 'helper',
-          secret: false,
-        };
-      case 'timestamp':
-        return {
-          kind: 'helper',
-          scopeKind: 'helper',
-          name,
-          found: true,
-          value: String(Math.floor(Date.now() / 1000)),
-          scope: 'helper',
-          secret: false,
-        };
-      case 'timestampMs':
-        return {
-          kind: 'helper',
-          scopeKind: 'helper',
-          name,
-          found: true,
-          value: String(Date.now()),
-          scope: 'helper',
-          secret: false,
-        };
-      case 'isoTimestamp':
-        return {
-          kind: 'helper',
-          scopeKind: 'helper',
-          name,
-          found: true,
-          value: new Date().toISOString(),
-          scope: 'helper',
-          secret: false,
-        };
-      default:
-        return {
-          kind: 'helper',
-          scopeKind: 'unresolved',
-          name,
-          found: false,
-          value: 'Unknown helper',
-          scope: 'unresolved',
-          secret: false,
-        };
+    const helper = RUNTIME_HELPERS.find((h) => h.name === name);
+    if (helper) {
+      return {
+        kind: 'helper',
+        scopeKind: 'helper',
+        name,
+        found: true,
+        value: helper.preview(),
+        scope: 'helper',
+        secret: false,
+      };
     }
+    return {
+      kind: 'helper',
+      scopeKind: 'unresolved',
+      name,
+      found: false,
+      value: 'Unknown helper',
+      scope: 'unresolved',
+      secret: false,
+    };
   }
 
   const name = rawToken.slice(2, -2).trim();
