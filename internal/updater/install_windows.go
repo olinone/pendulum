@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 func canSelfUpdate(exePath string) (bool, string) {
@@ -63,6 +64,10 @@ Remove-Item -Path %s -Recurse -Force -ErrorAction SilentlyContinue
 		"-ExecutionPolicy", "Bypass",
 		"-File", scriptPath,
 	)
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		HideWindow:    true,
+		CreationFlags: 0x08000000, // CREATE_NO_WINDOW
+	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start update helper: %w", err)
 	}

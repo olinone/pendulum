@@ -260,6 +260,7 @@ func CloneWorkspaceRepo(ctx context.Context, repoURL, destDir string) (string, [
 	}
 
 	cmd := exec.CommandContext(ctx, "git", "clone", "--", cleanURL, targetDir)
+	configureCommand(cmd)
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -279,6 +280,7 @@ func CloneWorkspaceRepo(ctx context.Context, repoURL, destDir string) (string, [
 
 func runGit(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", args...)
+	configureCommand(cmd)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.CombinedOutput()

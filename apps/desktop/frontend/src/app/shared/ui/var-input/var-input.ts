@@ -61,6 +61,7 @@ export class VarInputComponent {
 
   private readonly nativeInput = viewChild<ElementRef<HTMLInputElement>>('nativeInput');
   private readonly highlightLayer = viewChild<ElementRef<HTMLDivElement>>('highlightLayer');
+  private readonly completionMenu = viewChild<ElementRef<HTMLDivElement>>('completionMenu');
 
   readonly completionItems = computed<CompletionCandidate[]>(() => {
     const comp = this.completion();
@@ -112,10 +113,14 @@ export class VarInputComponent {
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      this.activeCompletionIndex.update((i) => (i + 1) % items.length);
+      const next = (this.activeCompletionIndex() + 1) % items.length;
+      this.activeCompletionIndex.set(next);
+      this.scrollCompletionItemIntoView(next);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      this.activeCompletionIndex.update((i) => (i - 1 + items.length) % items.length);
+      const next = (this.activeCompletionIndex() - 1 + items.length) % items.length;
+      this.activeCompletionIndex.set(next);
+      this.scrollCompletionItemIntoView(next);
     } else if (event.key === 'Enter' || event.key === 'Tab') {
       event.preventDefault();
       event.stopPropagation();
@@ -160,6 +165,15 @@ export class VarInputComponent {
       inputEl.focus();
       inputEl.setSelectionRange(nextCursor, nextCursor);
     });
+  }
+
+  private scrollCompletionItemIntoView(index: number): void {
+    const menuEl = this.completionMenu()?.nativeElement;
+    if (!menuEl) {
+      return;
+    }
+    const items = menuEl.querySelectorAll<HTMLElement>('.completion-item');
+    items[index]?.scrollIntoView?.({ block: 'nearest' });
   }
 
   private updateCompletion(inputEl: HTMLInputElement): void {

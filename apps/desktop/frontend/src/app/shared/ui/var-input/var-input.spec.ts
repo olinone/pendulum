@@ -156,4 +156,44 @@ describe('VarInputComponent', () => {
 
     expect(emitted.at(-1)).toBe('{[uuid]}');
   });
+
+  it('scrolls the active helper autocomplete item into view on arrow key navigation', () => {
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    input.value = '{[';
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const options = Array.from(
+      fixture.nativeElement.querySelectorAll('.completion-item'),
+    ) as HTMLButtonElement[];
+    expect(options.length).toBeGreaterThan(2);
+
+    const spies = options.map((opt) => {
+      const fn = vi.fn();
+      opt.scrollIntoView = fn;
+      return fn;
+    });
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+    fixture.detectChanges();
+    expect(component.activeCompletionIndex()).toBe(1);
+    expect(spies[1]).toHaveBeenCalledWith({ block: 'nearest' });
+
+    // ArrowUp back to index 0, then wrap to last item
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true }));
+    fixture.detectChanges();
+    const lastIdx = options.length - 1;
+    expect(component.activeCompletionIndex()).toBe(lastIdx);
+    expect(spies[0]).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(spies[lastIdx]).toHaveBeenCalledWith({ block: 'nearest' });
+
+    // Mouse hover updates active index without forcing scroll
+    spies[2].mockClear();
+    options[2].dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(component.activeCompletionIndex()).toBe(2);
+    expect(spies[2]).not.toHaveBeenCalled();
+  });
 });
