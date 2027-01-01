@@ -1,0 +1,26 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Pendulum
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the frustration or limitation you're running into with Pendulum right now.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: How would you like this feature to work (e.g., in the UI, CLI, or keyboard shortcuts)?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered and Inspiration
+      description: Any other workarounds or REST clients that handle this well?
