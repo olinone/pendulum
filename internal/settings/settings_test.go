@@ -2,6 +2,7 @@ package settings
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -46,7 +47,7 @@ func TestSettingsRoundTripAndNormalize(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFromPath: %v", err)
 	}
-	if loaded != saved {
+	if !reflect.DeepEqual(loaded, saved) {
 		t.Fatalf("round-trip mismatch: got %+v want %+v", loaded, saved)
 	}
 }

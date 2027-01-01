@@ -31,6 +31,7 @@ import {
 import { PendulumApi } from '../api/pendulum-api';
 import { ExecutionStore } from '../state/execution-store';
 import { PresetItem } from '../state/models';
+import { PluginStore } from '../state/plugin-store';
 import { SettingsStore } from '../state/settings-store';
 import { WorkspaceStore } from '../state/workspace-store';
 
@@ -38,6 +39,7 @@ import { WorkspaceStore } from '../state/workspace-store';
 export class WorkspaceModalsService {
   private readonly api = inject(PendulumApi);
   private readonly settings = inject(SettingsStore);
+  private readonly plugins = inject(PluginStore);
   private readonly workspace = inject(WorkspaceStore);
   private readonly execution = inject(ExecutionStore);
   private readonly modalService = inject(ModalService);
@@ -205,6 +207,7 @@ export class WorkspaceModalsService {
           this.workspace.workspaceGitBranch.set('');
           this.workspace.locked.set(true);
           void this.settings.load();
+          void this.plugins.load();
           return;
         }
         if (res?.settings) {

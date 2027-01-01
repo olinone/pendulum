@@ -41,7 +41,7 @@
         </p>
       </div>
 
-      @for (group of helperGroups; track group.category) {
+      @for (group of helperGroups(); track group.category) {
         <div class="helper-group">
           <span class="st-label">{{ group.category }}</span>
           <table class="helper-table">
@@ -57,7 +57,9 @@
               @for (h of group.items; track h.name) {
                 <tr>
                   <td class="token-cell">
-                    <span class="helper-token">{{ '{[' + h.name + ']}' }}</span>
+                    <span class="helper-token" [class.is-external]="h.external">{{
+                      '{[' + h.name + ']}'
+                    }}</span>
                     @if (h.argsHint) {
                       <span class="st-body-xs desc-cell"> {{ h.argsHint }}</span>
                     }

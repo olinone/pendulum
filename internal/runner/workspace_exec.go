@@ -14,6 +14,7 @@ import (
 
 	"github.com/olinone/pendulum"
 	"github.com/olinone/pendulum/internal/history"
+	"github.com/olinone/pendulum/internal/plugins"
 	"github.com/olinone/pendulum/internal/resolver"
 	"github.com/olinone/pendulum/internal/settings"
 	"github.com/olinone/pendulum/internal/vault"
@@ -32,10 +33,14 @@ type ExecOptions struct {
 	HistoryRetentionCap int
 	KeyStore            *vault.KeyStore
 	Proxy               settings.ProxySettings
+	PluginManager       *plugins.Manager
 }
 
 // CodeUnresolvedVar is returned when a request contains unresolved template tokens.
 const CodeUnresolvedVar = "UNRESOLVED_VARIABLE"
+
+// CodePluginError is returned when an external plugin helper fails during resolution.
+const CodePluginError = "PLUGIN_ERROR"
 
 // ExecError wraps a transport/request failure with a classified IPC error code
 // and secret-redacted message.
@@ -122,8 +127,18 @@ func ExecuteWorkspaceRequest(
 		}
 	}
 
+	var resolveOpts resolver.Options
+	if opts.PluginManager != nil {
+		resolveOpts.ExternalHelper = opts.PluginManager.EvalHelper
+	}
+	resolveField := func(input string) resolver.Result {
+		return resolver.ResolveWithOptions(ctx, input, layers, resolveOpts)
+	}
+
 	var unresolved []string
 	var seenUnresolved map[string]struct{}
+	var pluginErrors []string
+	var seenPluginErrors map[string]struct{}
 	recordUnresolved := func(res resolver.Result) {
 		for _, tok := range res.Unresolved {
 			if seenUnresolved == nil {
@@ -135,9 +150,19 @@ func ExecuteWorkspaceRequest(
 			seenUnresolved[tok] = struct{}{}
 			unresolved = append(unresolved, tok)
 		}
+		for _, msg := range res.Errors {
+			if seenPluginErrors == nil {
+				seenPluginErrors = make(map[string]struct{})
+			}
+			if _, exists := seenPluginErrors[msg]; exists {
+				continue
+			}
+			seenPluginErrors[msg] = struct{}{}
+			pluginErrors = append(pluginErrors, msg)
+		}
 	}
 
-	resolvedURL := resolver.Resolve(req.URL, layers)
+	resolvedURL := resolveField(req.URL)
 	recordUnresolved(resolvedURL)
 	secrets = append(secrets, resolvedURL.Secrets...)
 
@@ -158,7 +183,7 @@ func ExecuteWorkspaceRequest(
 			if _, used := referencedPathParams[pp.Key]; !used {
 				continue
 			}
-			rv := resolver.Resolve(pp.Value, layers)
+			rv := resolveField(pp.Value)
 			recordUnresolved(rv)
 			secrets = append(secrets, rv.Secrets...)
 			if pp.Secret && rv.Output != "" {
@@ -179,8 +204,8 @@ func ExecuteWorkspaceRequest(
 		if !p.Enabled || strings.TrimSpace(p.Key) == "" {
 			continue
 		}
-		rk := resolver.Resolve(p.Key, layers)
-		rv := resolver.Resolve(p.Value, layers)
+		rk := resolveField(p.Key)
+		rv := resolveField(p.Value)
 		recordUnresolved(rk)
 		recordUnresolved(rv)
 		secrets = append(secrets, rk.Secrets...)
@@ -233,8 +258,8 @@ func ExecuteWorkspaceRequest(
 		if !h.Enabled || rawKey == "" {
 			continue
 		}
-		rk := resolver.Resolve(h.Key, layers)
-		rv := resolver.Resolve(h.Value, layers)
+		rk := resolveField(h.Key)
+		rv := resolveField(h.Value)
 		recordUnresolved(rk)
 		recordUnresolved(rv)
 		reqHeaderKeys[strings.ToLower(rawKey)] = struct{}{}
@@ -253,13 +278,13 @@ func ExecuteWorkspaceRequest(
 			if _, overridden := reqHeaderKeys[strings.ToLower(rawKey)]; overridden {
 				continue
 			}
-			rk := resolver.Resolve(h.Key, layers)
+			rk := resolveField(h.Key)
 			if resolvedKey := strings.TrimSpace(rk.Output); resolvedKey != "" {
 				if _, overridden := reqHeaderKeys[strings.ToLower(resolvedKey)]; overridden {
 					continue
 				}
 			}
-			rv := resolver.Resolve(h.Value, layers)
+			rv := resolveField(h.Value)
 			recordUnresolved(rk)
 			recordUnresolved(rv)
 			applyHeader(rk, rv, h.Secret)
@@ -276,7 +301,7 @@ func ExecuteWorkspaceRequest(
 	switch effectiveAuth.Type {
 	case "bearer":
 		if effectiveAuth.BearerToken != "" {
-			resTok := resolver.Resolve(effectiveAuth.BearerToken, layers)
+			resTok := resolveField(effectiveAuth.BearerToken)
 			recordUnresolved(resTok)
 			if prevKey, exists := headerKeys["authorization"]; exists && prevKey != "Authorization" {
 				delete(headers, prevKey)
@@ -290,8 +315,8 @@ func ExecuteWorkspaceRequest(
 		}
 	case "basic":
 		if effectiveAuth.BasicUsername != "" || effectiveAuth.BasicPassword != "" {
-			resUser := resolver.Resolve(effectiveAuth.BasicUsername, layers)
-			resPass := resolver.Resolve(effectiveAuth.BasicPassword, layers)
+			resUser := resolveField(effectiveAuth.BasicUsername)
+			resPass := resolveField(effectiveAuth.BasicPassword)
 			recordUnresolved(resUser)
 			recordUnresolved(resPass)
 			encoded := base64.StdEncoding.EncodeToString([]byte(resUser.Output + ":" + resPass.Output))
@@ -311,12 +336,18 @@ func ExecuteWorkspaceRequest(
 
 	var body []byte
 	if req.Body.Mode != "" && req.Body.Mode != "none" && req.Body.Text != "" {
-		resBody := resolver.Resolve(req.Body.Text, layers)
+		resBody := resolveField(req.Body.Text)
 		recordUnresolved(resBody)
 		body = []byte(resBody.Output)
 		secrets = append(secrets, resBody.Secrets...)
 	}
 
+	if len(pluginErrors) > 0 {
+		return nil, &ExecError{
+			Code:    CodePluginError,
+			Message: strings.Join(pluginErrors, "; "),
+		}
+	}
 	if len(unresolved) > 0 {
 		return nil, &ExecError{
 			Code:    CodeUnresolvedVar,

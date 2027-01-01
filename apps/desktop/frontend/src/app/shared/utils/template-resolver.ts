@@ -1,4 +1,24 @@
-export type ScopeKind = 'preset' | 'collection' | 'env' | 'global' | 'helper' | 'unresolved';
+export type ScopeKind =
+  | 'preset'
+  | 'collection'
+  | 'env'
+  | 'global'
+  | 'helper'
+  | 'external'
+  | 'unresolved';
+
+export interface ExternalHelperDef {
+  name: string;
+  pluginId: string;
+  pluginName: string;
+  enabled: boolean;
+  argsHint?: string;
+  requiresArgs?: boolean;
+  description: string;
+  external: boolean;
+  secret: boolean;
+  cacheTtlSeconds?: number;
+}
 
 export interface ResolvedToken {
   kind: 'var' | 'helper';
@@ -25,6 +45,7 @@ export interface ResolveContext {
   presetName?: string;
   presetVars?: VarEntry[];
   globalVars: VarEntry[];
+  externalHelpers?: readonly ExternalHelperDef[];
 }
 
 export interface CompletionCandidate {
@@ -303,6 +324,25 @@ export function listCompletionCandidates(
         });
       }
     }
+    for (const ext of ctx.externalHelpers ?? []) {
+      if (!ext.enabled) {
+        continue;
+      }
+      if (q && !ext.name.toLowerCase().includes(q)) {
+        continue;
+      }
+      const cleanHint = ext.argsHint?.replace(/^\[|\]$/g, '');
+      out.push({
+        id: `external:${ext.pluginId}:${ext.name}`,
+        kind: 'helper',
+        scopeKind: ext.external ? 'external' : 'helper',
+        name: ext.name,
+        argsHint: cleanHint,
+        insertWithArgs: !!ext.requiresArgs || !!cleanHint,
+        scope: `${ext.pluginName} · external`,
+        value: ext.description,
+      });
+    }
     return out;
   }
 
@@ -360,6 +400,43 @@ function resolveHelperToken(
 
   const helper = RUNTIME_HELPERS.find((h) => h.name === name);
   if (!helper) {
+    const ext = ctx.externalHelpers?.find((h) => h.name === name);
+    if (ext) {
+      if (!ext.enabled) {
+        return {
+          kind: 'helper',
+          scopeKind: 'unresolved',
+          name: inner,
+          found: false,
+          value: `Requires enabling the ${ext.pluginName} plugin in Settings → Plugins`,
+          scope: 'unresolved',
+          secret: false,
+        };
+      }
+      if (ext.requiresArgs && (!hasArgs || rawArgs.trim() === '')) {
+        return {
+          kind: 'helper',
+          scopeKind: 'unresolved',
+          name: inner,
+          found: false,
+          value: `${name} requires ${ext.argsHint || ':<arg>'}`,
+          scope: 'unresolved',
+          secret: false,
+        };
+      }
+      const ttl = ext.cacheTtlSeconds ?? 0;
+      const cacheLabel = ttl > 0 ? `cached ${Math.round(ttl / 60)}m` : 'not cached';
+      return {
+        kind: 'helper',
+        scopeKind: ext.external ? 'external' : 'helper',
+        name: inner,
+        found: true,
+        value: `Fetched on send (${cacheLabel})`,
+        scope: ext.secret ? `${ext.pluginName} · external · secret` : `${ext.pluginName} · external`,
+        secret: ext.secret,
+        runtimeOnly: true,
+      };
+    }
     return {
       kind: 'helper',
       scopeKind: 'unresolved',

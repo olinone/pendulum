@@ -4,6 +4,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideIcons, provideStrata } from 'ngx-strata';
 import { vi } from 'vitest';
+import {
+  Manifest as PluginManifest,
+  PluginInfo,
+  Status as PluginStatus,
+} from '../../../bindings/github.com/olinone/pendulum/internal/plugins/models';
 import { Manifest, WorkspaceSnapshot } from '../../../bindings/github.com/olinone/pendulum/internal/vault/models';
 import { PendulumApi } from '../../core/api/pendulum-api';
 import { createMockPendulumApi } from '../../core/api/pendulum-api.mock';
@@ -171,5 +176,55 @@ describe('OnboardingComponent', () => {
 
     await component.openExistingFolder();
     expect(opened).toBe(1);
+  });
+
+  it('shows skippable built-in plugins step recommending detected tools like 1Password CLI', async () => {
+    const snap = new WorkspaceSnapshot({
+      path: '/repos/demo',
+      manifest: new Manifest({ workspaceId: 'ws-1', name: 'Demo', schemaVersion: 1 }),
+    });
+    const opDisabled = new PluginInfo({
+      manifest: new PluginManifest({
+        id: '1password',
+        name: '1Password',
+        version: '1.0.0',
+        description: 'Fetch secrets from 1Password',
+        builtin: true,
+      }),
+      enabled: false,
+      config: { cacheTtlSeconds: 300 },
+      status: new PluginStatus({ available: true, version: '2.30.0', message: 'op 2.30.0' }),
+    });
+    const opEnabled = new PluginInfo({ ...opDisabled, enabled: true });
+
+    const mockApi = await setup({
+      listPlugins: vi.fn().mockResolvedValue([opDisabled]),
+      updatePluginConfig: vi.fn().mockResolvedValue([opEnabled]),
+    });
+
+    const emitted: WorkspaceSnapshot[] = [];
+    component.unlocked.subscribe((s) => emitted.push(s));
+
+    component.onWorkspaceCreated(snap);
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('plugins');
+    expect(emitted).toHaveLength(0);
+    const text = () => fixture.nativeElement.textContent as string;
+    expect(text()).toContain('Enable Built-in Plugins');
+    expect(text()).toContain('1Password');
+    expect(text()).toContain('Recommended');
+    expect(text()).toContain('op 2.30.0 detected');
+    expect(text()).toContain('Skip for now');
+
+    await component.togglePlugin(opDisabled, true);
+    fixture.detectChanges();
+    expect(mockApi.updatePluginConfig).toHaveBeenCalledWith('1password', true, {
+      cacheTtlSeconds: 300,
+    });
+    expect(text()).toContain('Continue to Pendulum');
+
+    component.completeOnboarding();
+    expect(emitted).toEqual([snap]);
   });
 });

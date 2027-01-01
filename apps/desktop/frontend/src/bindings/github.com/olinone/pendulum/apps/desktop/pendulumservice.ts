@@ -30,6 +30,9 @@ import * as history$0 from "../../internal/history/models.js";
 import * as openapi$0 from "../../internal/openapi/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as plugins$0 from "../../internal/plugins/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as registry$0 from "../../internal/registry/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -91,8 +94,18 @@ export function CheckForUpdates(): $CancellablePromise<$models.UpdateCheckResult
     });
 }
 
+export function CheckPluginStatus(pluginID: string): $CancellablePromise<plugins$0.Status> {
+    return $Call.ByID(604131040, pluginID).then(($result: any) => {
+        return $$createType6($result);
+    });
+}
+
 export function ClearHistory(): $CancellablePromise<void> {
     return $Call.ByID(1718049024);
+}
+
+export function ClearPluginCache(pluginID: string): $CancellablePromise<void> {
+    return $Call.ByID(2307909775, pluginID);
 }
 
 /**
@@ -101,13 +114,13 @@ export function ClearHistory(): $CancellablePromise<void> {
  */
 export function CloneWorkspace(repoURL: string, destDir: string): $CancellablePromise<$models.CloneWorkspaceResult | null> {
     return $Call.ByID(3395918673, repoURL, destDir).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
 export function CreateWorkspace(name: string, dir: string, masterPassword: string): $CancellablePromise<vault$0.WorkspaceSnapshot | null> {
     return $Call.ByID(2643050452, name, dir, masterPassword).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType10($result);
     });
 }
 
@@ -136,13 +149,13 @@ export function DeleteRequest(id: string): $CancellablePromise<void> {
 
 export function DeleteWorkspace(path: string): $CancellablePromise<$models.WorkspaceStatus> {
     return $Call.ByID(3382306625, path).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
 export function DiagnosticsStatus(): $CancellablePromise<diagnostics$0.Status> {
     return $Call.ByID(535246583).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType12($result);
     });
 }
 
@@ -152,13 +165,13 @@ export function DismissCrashReport(): $CancellablePromise<void> {
 
 export function ExecuteRequest(req: vault$0.Request, activeEnvID: string, presetID: string): $CancellablePromise<runner$0.Response | null> {
     return $Call.ByID(847271223, req, activeEnvID, presetID).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType14($result);
     });
 }
 
 export function ExportBundle(collectionID: string, mode: string, passphrase: string): $CancellablePromise<bundle$0.ExportResult | null> {
     return $Call.ByID(2032797557, collectionID, mode, passphrase).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType16($result);
     });
 }
 
@@ -168,13 +181,13 @@ export function GetDiagnosticsSummary(): $CancellablePromise<string> {
 
 export function GetRequestPresets(): $CancellablePromise<{ [_ in string]?: string }> {
     return $Call.ByID(1217046514).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType17($result);
     });
 }
 
 export function GetSettings(): $CancellablePromise<settings$0.Settings> {
     return $Call.ByID(731728508).then(($result: any) => {
-        return $$createType17($result);
+        return $$createType18($result);
     });
 }
 
@@ -184,19 +197,19 @@ export function GitCommitAndPush(message: string): $CancellablePromise<string> {
 
 export function GitCommitAndPushOptions(message: string, files: string[], newBranch: string): $CancellablePromise<vault$0.GitCommitResult> {
     return $Call.ByID(543503821, message, files, newBranch).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType19($result);
     });
 }
 
 export function GitCreateBranch(branch: string): $CancellablePromise<vault$0.GitStatus> {
     return $Call.ByID(506903173, branch).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType20($result);
     });
 }
 
 export function GitDeleteBranch(branch: string, force: boolean): $CancellablePromise<vault$0.GitStatus> {
     return $Call.ByID(2314516458, branch, force).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType20($result);
     });
 }
 
@@ -206,7 +219,7 @@ export function GitDiscardFile(relPath: string): $CancellablePromise<void> {
 
 export function GitFetch(): $CancellablePromise<vault$0.GitStatus> {
     return $Call.ByID(2727436907).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType20($result);
     });
 }
 
@@ -216,7 +229,7 @@ export function GitFileDiff(relPath: string): $CancellablePromise<string> {
 
 export function GitPruneBranches(): $CancellablePromise<vault$0.GitPruneResult> {
     return $Call.ByID(797258935).then(($result: any) => {
-        return $$createType20($result);
+        return $$createType21($result);
     });
 }
 
@@ -226,13 +239,13 @@ export function GitPull(): $CancellablePromise<string> {
 
 export function GitStatus(): $CancellablePromise<vault$0.GitStatus> {
     return $Call.ByID(1203668983).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType20($result);
     });
 }
 
 export function GitSwitchBranch(branch: string): $CancellablePromise<vault$0.GitStatus> {
     return $Call.ByID(1952929345, branch).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType20($result);
     });
 }
 
@@ -243,19 +256,19 @@ export function GitSwitchBranch(branch: string): $CancellablePromise<vault$0.Git
  */
 export function ImportBundleAsWorkspace(filePath: string, bundlePassphrase: string, name: string, dir: string, masterPassword: string): $CancellablePromise<vault$0.WorkspaceSnapshot | null> {
     return $Call.ByID(1256365507, filePath, bundlePassphrase, name, dir, masterPassword).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType10($result);
     });
 }
 
 export function ImportCurl(curlCmd: string, collectionID: string): $CancellablePromise<vault$0.Request | null> {
     return $Call.ByID(3180099960, curlCmd, collectionID).then(($result: any) => {
-        return $$createType22($result);
+        return $$createType23($result);
     });
 }
 
 export function InitWorkspace(name: string, masterPassword: string): $CancellablePromise<vault$0.WorkspaceSnapshot | null> {
     return $Call.ByID(1757781458, name, masterPassword).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType10($result);
     });
 }
 
@@ -264,7 +277,7 @@ export function InitWorkspace(name: string, masterPassword: string): $Cancellabl
  */
 export function InspectBundleFile(filePath: string): $CancellablePromise<bundle$0.InspectResult | null> {
     return $Call.ByID(4105318351, filePath).then(($result: any) => {
-        return $$createType24($result);
+        return $$createType25($result);
     });
 }
 
@@ -283,19 +296,25 @@ export function InstallUpdate(): $CancellablePromise<void> {
  */
 export function ListHistory(): $CancellablePromise<history$0.Entry[]> {
     return $Call.ByID(4083578961).then(($result: any) => {
-        return $$createType26($result);
+        return $$createType27($result);
+    });
+}
+
+export function ListPlugins(): $CancellablePromise<plugins$0.PluginInfo[]> {
+    return $Call.ByID(1848366117).then(($result: any) => {
+        return $$createType29($result);
     });
 }
 
 export function ListWorkspaces(): $CancellablePromise<registry$0.WorkspaceEntry[]> {
     return $Call.ByID(1716805573).then(($result: any) => {
-        return $$createType28($result);
+        return $$createType31($result);
     });
 }
 
 export function LoadWorkspace(): $CancellablePromise<vault$0.WorkspaceSnapshot | null> {
     return $Call.ByID(831448516).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType10($result);
     });
 }
 
@@ -309,7 +328,7 @@ export function Lock(): $CancellablePromise<void> {
  */
 export function OpenExistingWorkspace(): $CancellablePromise<$models.WorkspaceStatus> {
     return $Call.ByID(3848711863).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -323,7 +342,7 @@ export function OpenExternalURL(rawURL: string): $CancellablePromise<void> {
  */
 export function OpenWorkspaceAt(dir: string): $CancellablePromise<$models.WorkspaceStatus> {
     return $Call.ByID(4207525285, dir).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -343,6 +362,15 @@ export function PickWorkspaceFolder(defaultDir: string): $CancellablePromise<str
 }
 
 /**
+ * PluginManager returns the shared plugin manager instance.
+ */
+export function PluginManager(): $CancellablePromise<plugins$0.Manager | null> {
+    return $Call.ByID(949738563).then(($result: any) => {
+        return $$createType33($result);
+    });
+}
+
+/**
  * PreviewOpenAPIImport loads and parses an OpenAPI spec (from a file/URL or pasted rawSpec)
  * and returns the pre-sync ShapeDiff without modifying workspace files.
  */
@@ -354,7 +382,7 @@ export function PreviewOpenAPIImport(source: string, rawSpec: string, collection
 
 export function RenameWorkspace(name: string): $CancellablePromise<vault$0.Manifest> {
     return $Call.ByID(3166808318, name).then(($result: any) => {
-        return $$createType29($result);
+        return $$createType34($result);
     });
 }
 
@@ -404,7 +432,7 @@ export function SaveResponseFile(defaultName: string, content: string): $Cancell
 
 export function SaveSettings(cfg: settings$0.Settings): $CancellablePromise<settings$0.Settings> {
     return $Call.ByID(3507329943, cfg).then(($result: any) => {
-        return $$createType17($result);
+        return $$createType18($result);
     });
 }
 
@@ -414,7 +442,7 @@ export function SaveSettings(cfg: settings$0.Settings): $CancellablePromise<sett
  */
 export function SeedStarterWorkspace(): $CancellablePromise<vault$0.WorkspaceSnapshot | null> {
     return $Call.ByID(3902089894).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType10($result);
     });
 }
 
@@ -431,7 +459,7 @@ export function SetRequestPreset(requestID: string, presetID: string): $Cancella
 
 export function SwitchWorkspace(path: string): $CancellablePromise<$models.WorkspaceStatus> {
     return $Call.ByID(3619595932, path).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -443,13 +471,19 @@ export function UninstallCLI(): $CancellablePromise<cliinstall$0.Status> {
 
 export function Unlock(masterPassword: string): $CancellablePromise<vault$0.WorkspaceSnapshot | null> {
     return $Call.ByID(2956290879, masterPassword).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType10($result);
+    });
+}
+
+export function UpdatePluginConfig(pluginID: string, enabled: boolean, config: { [_ in string]?: any }): $CancellablePromise<plugins$0.PluginInfo[]> {
+    return $Call.ByID(2076310099, pluginID, enabled, config).then(($result: any) => {
+        return $$createType29($result);
     });
 }
 
 export function UpdateWorkspaceSettings(wsSettings: vault$0.WorkspaceSettings): $CancellablePromise<vault$0.Manifest> {
     return $Call.ByID(247503082, wsSettings).then(($result: any) => {
-        return $$createType29($result);
+        return $$createType34($result);
     });
 }
 
@@ -459,7 +493,7 @@ export function WorkspaceFingerprint(): $CancellablePromise<string> {
 
 export function WorkspaceStatus(): $CancellablePromise<$models.WorkspaceStatus> {
     return $Call.ByID(384257062).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -470,27 +504,32 @@ const $$createType2 = $Create.Nullable($$createType1);
 const $$createType3 = broker$0.StatusResult.createFrom;
 const $$createType4 = cliinstall$0.Status.createFrom;
 const $$createType5 = $models.UpdateCheckResult.createFrom;
-const $$createType6 = $models.CloneWorkspaceResult.createFrom;
-const $$createType7 = $Create.Nullable($$createType6);
-const $$createType8 = vault$0.WorkspaceSnapshot.createFrom;
-const $$createType9 = $Create.Nullable($$createType8);
-const $$createType10 = $models.WorkspaceStatus.createFrom;
-const $$createType11 = diagnostics$0.Status.createFrom;
-const $$createType12 = runner$0.Response.createFrom;
-const $$createType13 = $Create.Nullable($$createType12);
-const $$createType14 = bundle$0.ExportResult.createFrom;
-const $$createType15 = $Create.Nullable($$createType14);
-const $$createType16 = $Create.Map($Create.Any, $Create.Any);
-const $$createType17 = settings$0.Settings.createFrom;
-const $$createType18 = vault$0.GitCommitResult.createFrom;
-const $$createType19 = vault$0.GitStatus.createFrom;
-const $$createType20 = vault$0.GitPruneResult.createFrom;
-const $$createType21 = vault$0.Request.createFrom;
-const $$createType22 = $Create.Nullable($$createType21);
-const $$createType23 = bundle$0.InspectResult.createFrom;
-const $$createType24 = $Create.Nullable($$createType23);
-const $$createType25 = history$0.Entry.createFrom;
-const $$createType26 = $Create.Array($$createType25);
-const $$createType27 = registry$0.WorkspaceEntry.createFrom;
-const $$createType28 = $Create.Array($$createType27);
-const $$createType29 = vault$0.Manifest.createFrom;
+const $$createType6 = plugins$0.Status.createFrom;
+const $$createType7 = $models.CloneWorkspaceResult.createFrom;
+const $$createType8 = $Create.Nullable($$createType7);
+const $$createType9 = vault$0.WorkspaceSnapshot.createFrom;
+const $$createType10 = $Create.Nullable($$createType9);
+const $$createType11 = $models.WorkspaceStatus.createFrom;
+const $$createType12 = diagnostics$0.Status.createFrom;
+const $$createType13 = runner$0.Response.createFrom;
+const $$createType14 = $Create.Nullable($$createType13);
+const $$createType15 = bundle$0.ExportResult.createFrom;
+const $$createType16 = $Create.Nullable($$createType15);
+const $$createType17 = $Create.Map($Create.Any, $Create.Any);
+const $$createType18 = settings$0.Settings.createFrom;
+const $$createType19 = vault$0.GitCommitResult.createFrom;
+const $$createType20 = vault$0.GitStatus.createFrom;
+const $$createType21 = vault$0.GitPruneResult.createFrom;
+const $$createType22 = vault$0.Request.createFrom;
+const $$createType23 = $Create.Nullable($$createType22);
+const $$createType24 = bundle$0.InspectResult.createFrom;
+const $$createType25 = $Create.Nullable($$createType24);
+const $$createType26 = history$0.Entry.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = plugins$0.PluginInfo.createFrom;
+const $$createType29 = $Create.Array($$createType28);
+const $$createType30 = registry$0.WorkspaceEntry.createFrom;
+const $$createType31 = $Create.Array($$createType30);
+const $$createType32 = plugins$0.Manager.createFrom;
+const $$createType33 = $Create.Nullable($$createType32);
+const $$createType34 = vault$0.Manifest.createFrom;

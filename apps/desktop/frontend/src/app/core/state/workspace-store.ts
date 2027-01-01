@@ -28,6 +28,7 @@ import {
 import { PendulumApi } from '../api/pendulum-api';
 import { USER_AGENT } from '../version';
 import { ExecutionStore } from './execution-store';
+import { PluginStore } from './plugin-store';
 import {
   AuthState,
   AuthType,
@@ -49,6 +50,7 @@ import {
 export class WorkspaceStore {
   private readonly api = inject(PendulumApi);
   private readonly execution = inject(ExecutionStore);
+  private readonly plugins = inject(PluginStore);
   private nextId = 100;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private gitFetchInFlight = false;
@@ -209,6 +211,7 @@ export class WorkspaceStore {
       presetName: activeP?.name,
       presetVars: activeP?.variables,
       globalVars: this.globalVariables(),
+      externalHelpers: this.plugins.externalHelpers(),
     };
   });
 

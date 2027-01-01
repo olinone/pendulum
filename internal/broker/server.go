@@ -12,6 +12,7 @@ import (
 
 	"github.com/olinone/pendulum/internal/bundle"
 	"github.com/olinone/pendulum/internal/openapi"
+	"github.com/olinone/pendulum/internal/plugins"
 	"github.com/olinone/pendulum/internal/registry"
 	"github.com/olinone/pendulum/internal/runner"
 	"github.com/olinone/pendulum/internal/settings"
@@ -23,6 +24,7 @@ type Server struct {
 	addr            string
 	keyStore        *vault.KeyStore
 	activeWorkspace func() string
+	pluginManager   *plugins.Manager
 	ln              net.Listener
 }
 
@@ -39,6 +41,11 @@ func NewServer(addr string, ks *vault.KeyStore) *Server {
 // PENDULUM_WORKSPACE env var, or .pendulum marker is found.
 func (s *Server) SetActiveWorkspaceProvider(fn func() string) {
 	s.activeWorkspace = fn
+}
+
+// SetPluginManager registers the shared plugin manager used when executing CLI requests.
+func (s *Server) SetPluginManager(m *plugins.Manager) {
+	s.pluginManager = m
 }
 
 func (s *Server) resolveWorkspace(explicitFlag, cwd string) (string, error) {
@@ -300,6 +307,7 @@ func (s *Server) handleRequestRun(req Request) Response {
 		HistoryRetentionCap: cfg.HistoryRetentionCap,
 		KeyStore:            s.keyStore,
 		Proxy:               cfg.Proxy,
+		PluginManager:       s.pluginManager,
 	})
 	if err != nil {
 		code := CodeHTTPError

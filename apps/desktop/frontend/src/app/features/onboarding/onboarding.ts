@@ -14,10 +14,15 @@ import {
   StrataIconComponent,
   StrataStepComponent,
   StrataStepperComponent,
+  StrataTagComponent,
+  StrataThemeDirective,
+  StrataToggleComponent,
 } from 'ngx-strata';
 import type { Status as CLIStatus } from '../../../bindings/github.com/olinone/pendulum/internal/cliinstall/models';
+import type { PluginInfo } from '../../../bindings/github.com/olinone/pendulum/internal/plugins/models';
 import { WorkspaceSnapshot } from '../../../bindings/github.com/olinone/pendulum/internal/vault/models';
 import { PendulumApi } from '../../core/api/pendulum-api';
+import { PluginStore } from '../../core/state/plugin-store';
 import {
   EmptyRepoClonedEvent,
   WorkspaceCloneFormComponent,
@@ -25,7 +30,7 @@ import {
 import { WorkspaceCreateFormComponent } from '../../shared/ui/workspace-forms/workspace-create-form/workspace-create-form';
 import { WorkspaceImportBundleFormComponent } from '../../shared/ui/workspace-forms/workspace-import-bundle-form/workspace-import-bundle-form';
 
-export type OnboardingStep = 'choose' | 'create' | 'clone' | 'import' | 'cli';
+export type OnboardingStep = 'choose' | 'create' | 'clone' | 'import' | 'cli' | 'plugins';
 
 @Component({
   selector: 'app-onboarding',
@@ -37,6 +42,9 @@ export type OnboardingStep = 'choose' | 'create' | 'clone' | 'import' | 'cli';
     StrataIconComponent,
     StrataStepComponent,
     StrataStepperComponent,
+    StrataTagComponent,
+    StrataThemeDirective,
+    StrataToggleComponent,
     WorkspaceCreateFormComponent,
     WorkspaceCloneFormComponent,
     WorkspaceImportBundleFormComponent,
@@ -48,14 +56,32 @@ export class OnboardingComponent implements OnInit {
   readonly unlocked = output<WorkspaceSnapshot>();
   readonly workspaceOpened = output<void>();
 
+  private readonly api = inject(PendulumApi);
+  private readonly pluginStore = inject(PluginStore);
+
   readonly step = signal<OnboardingStep>('choose');
   readonly cliStatus = signal<CLIStatus | null>(null);
   readonly showCliStep = computed(
     () => !!this.cliStatus()?.canInstall && !this.cliStatus()?.installed,
   );
-  readonly stepperIndex = computed(() =>
-    this.step() === 'choose' ? 0 : this.step() === 'cli' ? 2 : 1,
+  readonly builtinPlugins = computed<PluginInfo[]>(() =>
+    this.pluginStore.plugins().filter((p) => p.manifest.builtin),
   );
+  readonly showPluginsStep = computed(() => this.builtinPlugins().length > 0);
+  readonly anyPluginEnabled = computed(() => this.builtinPlugins().some((p) => p.enabled));
+  readonly stepperIndex = computed(() => {
+    const s = this.step();
+    if (s === 'choose') {
+      return 0;
+    }
+    if (s === 'cli') {
+      return 2;
+    }
+    if (s === 'plugins') {
+      return this.showCliStep() ? 3 : 2;
+    }
+    return 1;
+  });
 
   readonly prefilledName = signal('My Workspace');
   readonly prefilledLocation = signal('');
@@ -65,14 +91,15 @@ export class OnboardingComponent implements OnInit {
   readonly cliInstalled = signal(false);
   readonly cliMessage = signal('');
   readonly cliError = signal('');
+  readonly pluginBusyId = signal('');
+  readonly pluginError = signal('');
 
   readonly pendingSnapshot = signal<WorkspaceSnapshot | null>(null);
   readonly pendingOpened = signal(false);
   readonly error = signal('');
 
-  private readonly api = inject(PendulumApi);
-
   async ngOnInit(): Promise<void> {
+    void this.pluginStore.load();
     try {
       const cli = await this.api.cliStatus();
       if (cli) {
@@ -142,10 +169,36 @@ export class OnboardingComponent implements OnInit {
       this.step.set('cli');
       return;
     }
+    if (this.showPluginsStep()) {
+      this.pendingSnapshot.set(snap);
+      this.pendingOpened.set(opened);
+      this.step.set('plugins');
+      return;
+    }
     if (snap) {
       this.unlocked.emit(snap);
     } else if (opened) {
       this.workspaceOpened.emit();
+    }
+  }
+
+  continueFromCli(): void {
+    if (this.showPluginsStep()) {
+      this.step.set('plugins');
+      return;
+    }
+    this.completeOnboarding();
+  }
+
+  async togglePlugin(plugin: PluginInfo, enabled: boolean): Promise<void> {
+    this.pluginError.set('');
+    this.pluginBusyId.set(plugin.manifest.id);
+    try {
+      await this.pluginStore.updateConfig(plugin.manifest.id, enabled, { ...(plugin.config ?? {}) });
+    } catch (err) {
+      this.pluginError.set(err instanceof Error ? err.message : String(err));
+    } finally {
+      this.pluginBusyId.set('');
     }
   }
 

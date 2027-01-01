@@ -1,0 +1,146 @@
+<div class="settings-panel">
+  <div class="setting-header">
+    <span class="st-label">Plugins</span>
+    <span class="st-body-xs setting-desc">
+      Extend Pendulum with built-in or external helper providers. Cached secrets stay in memory and
+      are wiped on lock.
+    </span>
+  </div>
+
+  @if (error()) {
+    <span class="st-body-xs plugin-error" role="alert">{{ error() }}</span>
+  }
+
+  @for (plugin of plugins(); track plugin.manifest.id) {
+    <st-card variant="flat" [padding]="true" class="plugin-card">
+      <div class="plugin-card-body">
+        <div class="plugin-header-row">
+          <div class="plugin-title-group">
+            <span class="plugin-name">{{ plugin.manifest.name }}</span>
+            @if (plugin.manifest.builtin) {
+              <st-tag size="sm">Built-in</st-tag>
+            }
+            <span
+              class="plugin-status st-body-xs"
+              [class.is-available]="plugin.status.available"
+              [title]="plugin.status.message || ''"
+            >
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>{{
+                plugin.status.message || (plugin.status.available ? 'Ready' : 'Unavailable')
+              }}</span>
+            </span>
+          </div>
+
+          <div class="plugin-header-controls">
+            @if (plugin.enabled) {
+              <button
+                stButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                class="plugin-expand-btn"
+                [attr.aria-expanded]="isExpanded(plugin.manifest.id)"
+                [attr.aria-label]="
+                  (isExpanded(plugin.manifest.id) ? 'Hide ' : 'Configure ') + plugin.manifest.name
+                "
+                (click)="toggleExpanded(plugin.manifest.id)"
+              >
+                <span>Options</span>
+                <st-icon
+                  name="arrow-right"
+                  size="xs"
+                  class="plugin-expand-chevron"
+                  [class.is-expanded]="isExpanded(plugin.manifest.id)"
+                ></st-icon>
+              </button>
+            }
+            <st-toggle
+              [checked]="plugin.enabled"
+              [disabled]="busyPluginId() === plugin.manifest.id"
+              (checkedChange)="onToggleEnabled(plugin, $event)"
+            ></st-toggle>
+          </div>
+        </div>
+
+        <div class="plugin-summary-row">
+          <span class="st-body-xs setting-desc">{{ plugin.manifest.description }}</span>
+          @for (h of plugin.manifest.helpers ?? []; track h.name) {
+            <span class="plugin-helper-chip">
+              <span class="helper-dot" aria-hidden="true"></span>
+              <code>{{ '{[' + h.name + (h.argsHint || '') + ']}' }}</code>
+            </span>
+          }
+        </div>
+
+        @if (plugin.enabled && isExpanded(plugin.manifest.id)) {
+          <st-divider [margin]="false"></st-divider>
+
+          <div class="plugin-settings-grid">
+            @for (field of plugin.manifest.settingsSchema ?? []; track field.key) {
+              <div class="plugin-setting-field">
+                @if (field.type === 'select') {
+                  <st-single-select
+                    [label]="field.label"
+                    size="sm"
+                    [fullWidth]="true"
+                    [selected]="fieldStringValue(plugin, field)"
+                    (selectedChange)="onSelectFieldChange(plugin, field, $event)"
+                  >
+                    @for (opt of field.options ?? []; track opt.label) {
+                      <st-select-item [value]="'' + opt.value" [text]="opt.label">
+                        {{ opt.label }}
+                      </st-select-item>
+                    }
+                  </st-single-select>
+                } @else if (field.type === 'boolean') {
+                  <div class="setting-row-between">
+                    <span class="st-label">{{ field.label }}</span>
+                    <st-toggle
+                      [checked]="fieldBooleanValue(plugin, field)"
+                      (checkedChange)="onBoolFieldChange(plugin, field, $event)"
+                    ></st-toggle>
+                  </div>
+                } @else {
+                  <st-input-field [label]="field.label" size="sm">
+                    <input
+                      [type]="field.type === 'number' ? 'number' : 'text'"
+                      stInput
+                      [placeholder]="field.placeholder || ''"
+                      [ngModel]="fieldStringValue(plugin, field)"
+                      (blur)="onTextFieldCommit(plugin, field, $any($event.target).value)"
+                      (keydown.enter)="onTextFieldCommit(plugin, field, $any($event.target).value)"
+                    />
+                  </st-input-field>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="plugin-footer-actions">
+            <button
+              stButton
+              variant="outline"
+              size="sm"
+              type="button"
+              [disabled]="busyPluginId() === plugin.manifest.id"
+              (click)="testPluginStatus.emit(plugin.manifest.id)"
+            >
+              Test Connection
+            </button>
+            <button
+              stButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="plugin.cacheCount === 0"
+              (click)="clearPluginCache.emit(plugin.manifest.id)"
+            >
+              Clear Cache{{ plugin.cacheCount > 0 ? ' (' + plugin.cacheCount + ')' : '' }}
+            </button>
+          </div>
+        }
+      </div>
+    </st-card>
+  }
+</div>

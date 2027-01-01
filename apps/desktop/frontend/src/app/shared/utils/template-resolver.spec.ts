@@ -111,6 +111,44 @@ describe('template-resolver', () => {
       expect(missingVarInArg.value).toContain('{{missing}}');
     });
 
+    it('resolves enabled external plugin helpers with external scope and warns when disabled', () => {
+      const enabledCtx = createContext({
+        externalHelpers: [
+          {
+            name: 'op',
+            pluginId: '1password',
+            pluginName: '1Password',
+            enabled: true,
+            argsHint: ':Vault/Item/field',
+            requiresArgs: true,
+            description: 'Read from 1Password',
+            external: true,
+            secret: true,
+            cacheTtlSeconds: 300,
+          },
+        ],
+      });
+
+      const resolved = resolveTemplateToken('{[op:Eng/Stripe/key]}', enabledCtx);
+      expect(resolved.found).toBe(true);
+      expect(resolved.scopeKind).toBe('external');
+      expect(resolved.secret).toBe(true);
+      expect(resolved.runtimeOnly).toBe(true);
+      expect(resolved.scope).toContain('1Password');
+
+      const candidates = listCompletionCandidates('helper', 'op', enabledCtx);
+      expect(candidates.some((c) => c.name === 'op' && c.scopeKind === 'external')).toBe(true);
+
+      const disabledCtx = createContext({
+        externalHelpers: [{ ...enabledCtx.externalHelpers![0], enabled: false }],
+      });
+      const disabled = resolveTemplateToken('{[op:Eng/Stripe/key]}', disabledCtx);
+      expect(disabled.found).toBe(false);
+      expect(disabled.scopeKind).toBe('unresolved');
+      expect(disabled.value).toContain('Settings → Plugins');
+      expect(listCompletionCandidates('helper', 'op', disabledCtx)).toHaveLength(0);
+    });
+
     it('applies precedence: preset > collection > env > global', () => {
       expect(resolveTemplateToken('{{shared}}', createContext()).scopeKind).toBe('preset');
       expect(resolveTemplateToken('{{shared}}', createContext()).value).toBe('from-preset');

@@ -1,6 +1,8 @@
 package resolver
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -226,5 +228,43 @@ func TestResolveInvalidHelperArgsAreUnresolved(t *testing.T) {
 		if res.Output != tok || len(res.Unresolved) != 1 || res.Unresolved[0] != tok {
 			t.Fatalf("expected %q to be unresolved, got output=%q unresolved=%v", tok, res.Output, res.Unresolved)
 		}
+	}
+}
+
+func TestResolveExternalHelperSuccessAndError(t *testing.T) {
+	res := ResolveWithOptions(context.Background(), "Bearer {[op:Eng/Stripe/key]}", Layers{}, Options{
+		ExternalHelper: func(_ context.Context, name, rawArgs string) (string, bool, bool, error) {
+			if name == "op" && rawArgs == "Eng/Stripe/key" {
+				return "sk_live_secret", true, true, nil
+			}
+			return "", false, false, nil
+		},
+	})
+	if res.Output != "Bearer sk_live_secret" {
+		t.Fatalf("Output = %q", res.Output)
+	}
+	if len(res.Unresolved) != 0 || len(res.Errors) != 0 {
+		t.Fatalf("unexpected unresolved=%v errors=%v", res.Unresolved, res.Errors)
+	}
+	if len(res.Tokens) != 1 || res.Tokens[0].Scope != ScopeExternal || !res.Tokens[0].Secret {
+		t.Fatalf("unexpected token: %+v", res.Tokens)
+	}
+	if len(res.Secrets) != 1 || res.Secrets[0] != "sk_live_secret" {
+		t.Fatalf("expected secret tracked, got %v", res.Secrets)
+	}
+
+	errRes := ResolveWithOptions(context.Background(), "Bearer {[op:Eng/Stripe/key]}", Layers{}, Options{
+		ExternalHelper: func(_ context.Context, name, _ string) (string, bool, bool, error) {
+			if name == "op" {
+				return "", false, true, errors.New("enable 1Password plugin")
+			}
+			return "", false, false, nil
+		},
+	})
+	if len(errRes.Errors) != 1 || errRes.Errors[0] != "enable 1Password plugin" {
+		t.Fatalf("expected plugin error, got %v", errRes.Errors)
+	}
+	if len(errRes.Unresolved) != 0 {
+		t.Fatalf("did not expect unresolved when handled with error, got %v", errRes.Unresolved)
 	}
 }

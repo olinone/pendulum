@@ -6,6 +6,35 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * PluginConfig holds machine-local enablement and settings for a single plugin.
+ */
+export class PluginConfig {
+    "enabled": boolean;
+    "config"?: { [_ in string]?: any };
+
+    /** Creates a new PluginConfig instance. */
+    constructor($$source: Partial<PluginConfig> = {}) {
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PluginConfig instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PluginConfig {
+        const $$createField1_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("config" in $$parsedSource) {
+            $$parsedSource["config"] = $$createField1_0($$parsedSource["config"]);
+        }
+        return new PluginConfig($$parsedSource as Partial<PluginConfig>);
+    }
+}
+
+/**
  * ProxySettings holds machine-local HTTP/HTTPS/SOCKS5 proxy configuration.
  */
 export class ProxySettings {
@@ -91,6 +120,7 @@ export class Settings {
      */
     "gitAutoOpenPR": boolean;
     "proxy": ProxySettings;
+    "plugins"?: { [_ in string]?: PluginConfig };
 
     /** Creates a new Settings instance. */
     constructor($$source: Partial<Settings> = {}) {
@@ -126,14 +156,21 @@ export class Settings {
      * Creates a new Settings instance from a string or object.
      */
     static createFrom($$source: any = {}): Settings {
-        const $$createField7_0 = $$createType0;
+        const $$createField7_0 = $$createType1;
+        const $$createField8_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("proxy" in $$parsedSource) {
             $$parsedSource["proxy"] = $$createField7_0($$parsedSource["proxy"]);
+        }
+        if ("plugins" in $$parsedSource) {
+            $$parsedSource["plugins"] = $$createField8_0($$parsedSource["plugins"]);
         }
         return new Settings($$parsedSource as Partial<Settings>);
     }
 }
 
 // Private type creation functions
-const $$createType0 = ProxySettings.createFrom;
+const $$createType0 = $Create.Map($Create.Any, $Create.Any);
+const $$createType1 = ProxySettings.createFrom;
+const $$createType2 = PluginConfig.createFrom;
+const $$createType3 = $Create.Map($Create.Any, $$createType2);
