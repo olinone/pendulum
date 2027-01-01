@@ -87,6 +87,7 @@
   @if (completion(); as comp) {
     @if (completionItems().length > 0) {
       <div
+        #completionMenu
         class="completion-menu"
         role="listbox"
         [style.left.px]="comp.leftPx"

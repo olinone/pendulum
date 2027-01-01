@@ -78,31 +78,7 @@ func installAndRelaunch(dmgPath, exePath string) error {
 	needAdmin := !isDirWritable(parentDir)
 	pid := os.Getpid()
 	scriptPath := filepath.Join(stageDir, "apply-update.sh")
-
-	var swapBody string
-	if needAdmin {
-		inner := fmt.Sprintf("rm -rf %s && mv %s %s",
-			shellQuote(targetApp), shellQuote(stagedApp), shellQuote(targetApp))
-		escaped := strings.ReplaceAll(inner, `\`, `\\`)
-		escaped = strings.ReplaceAll(escaped, `"`, `\"`)
-		swapBody = fmt.Sprintf(`/usr/bin/osascript -e 'do shell script "%s" with administrator privileges'`, escaped)
-	} else {
-		swapBody = fmt.Sprintf("rm -rf %s && mv %s %s",
-			shellQuote(targetApp), shellQuote(stagedApp), shellQuote(targetApp))
-	}
-
-	script := fmt.Sprintf(`#!/bin/sh
-set -eu
-PID=%d
-i=0
-while kill -0 "$PID" 2>/dev/null && [ "$i" -lt 60 ]; do
-  sleep 0.25
-  i=$((i + 1))
-done
-%s
-open -a %s || true
-rm -rf %s
-`, pid, swapBody, shellQuote(targetApp), shellQuote(stageDir))
+	script := buildUpdateScript(pid, targetApp, stagedApp, stageDir, needAdmin)
 
 	if err := os.WriteFile(scriptPath, []byte(script), 0o700); err != nil {
 		return fmt.Errorf("write update helper script: %w", err)
@@ -114,6 +90,48 @@ rm -rf %s
 		return fmt.Errorf("start update helper: %w", err)
 	}
 	return nil
+}
+
+func buildUpdateScript(pid int, targetApp, stagedApp, stageDir string, needAdmin bool) string {
+	quotedTarget := shellQuote(targetApp)
+	quotedStaged := shellQuote(stagedApp)
+	quotedStageDir := shellQuote(stageDir)
+
+	var swapBody string
+	if needAdmin {
+		inner := fmt.Sprintf("rm -rf %s && mv %s %s", quotedTarget, quotedStaged, quotedTarget)
+		escaped := strings.ReplaceAll(inner, `\`, `\\`)
+		escaped = strings.ReplaceAll(escaped, `"`, `\"`)
+		swapBody = fmt.Sprintf(`/usr/bin/osascript -e 'do shell script "%s" with administrator privileges'`, escaped)
+	} else {
+		swapBody = fmt.Sprintf("rm -rf %s && mv %s %s", quotedTarget, quotedStaged, quotedTarget)
+	}
+
+	// Give LaunchServices a brief moment to finish unregistering the exited process
+	// and use `open -n` with retries so macOS launches a fresh instance of the
+	// newly replaced bundle rather than attempting to reactivate the old one.
+	return fmt.Sprintf(`#!/bin/sh
+set -eu
+PID=%d
+i=0
+while kill -0 "$PID" 2>/dev/null && [ "$i" -lt 60 ]; do
+  sleep 0.25
+  i=$((i + 1))
+done
+%s
+/usr/bin/xattr -dr com.apple.quarantine %s 2>/dev/null || true
+/usr/bin/touch %s 2>/dev/null || true
+sleep 0.5
+attempt=0
+while [ "$attempt" -lt 3 ]; do
+  if /usr/bin/open -n %s; then
+    break
+  fi
+  attempt=$((attempt + 1))
+  sleep 1
+done
+rm -rf %s
+`, pid, swapBody, quotedTarget, quotedTarget, quotedTarget, quotedStageDir)
 }
 
 func isDirWritable(dir string) bool {
