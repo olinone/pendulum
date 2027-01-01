@@ -1,0 +1,90 @@
+.update-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-4);
+}
+
+.update-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-3);
+}
+
+.update-hero-icon {
+  color: var(--st-color-accent-default);
+  flex-shrink: 0;
+}
+
+.update-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-1);
+}
+
+.update-hero-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--st-color-text-primary);
+}
+
+.update-version-row {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+}
+
+.version-arrow {
+  color: var(--st-color-text-tertiary);
+  font-size: var(--st-font-sm);
+}
+
+.tabular-metric {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--st-font-mono);
+}
+
+.update-desc {
+  margin: 0;
+  color: var(--st-color-text-secondary);
+}
+
+.update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-2);
+}
+
+.update-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--st-border-radius-full);
+  background-color: var(--st-color-control-bg);
+  overflow: hidden;
+}
+
+.update-progress-fill {
+  height: 100%;
+  border-radius: var(--st-border-radius-full);
+  background-color: var(--st-color-accent-default);
+  transition: width 150ms ease;
+}
+
+.update-error {
+  margin: 0;
+  color: var(--st-color-feedback-error-text);
+}
+
+.update-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-2);
+  width: 100%;
+}
+
+.update-footer-left,
+.update-footer-right {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+}

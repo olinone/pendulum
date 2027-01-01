@@ -26,6 +26,7 @@ import {
   WorkspaceSnapshot,
 } from '../../../bindings/github.com/olinone/pendulum/internal/vault/models';
 import { PendulumApi } from '../../core/api/pendulum-api';
+import { UpdateStore } from '../../core/state/update-store';
 import {
   AddWorkspaceModalComponent,
   AddWorkspaceModalResult,
@@ -64,13 +65,17 @@ export class LockScreenComponent {
   readonly workspaceOpened = output<void>();
   readonly workspaceDeleted = output<void>();
   readonly openSettings = output<void>();
+  readonly openAbout = output<void>();
+  readonly openUpdate = output<void>();
 
   readonly password = signal('');
   readonly showPassword = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
+  readonly updateBannerDismissed = signal(false);
 
   private readonly api = inject(PendulumApi);
+  readonly updates = inject(UpdateStore);
   private readonly modalService = inject(ModalService);
 
   countsSummary(counts: WorkspaceCounts): string {

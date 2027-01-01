@@ -13,11 +13,27 @@
   background-color: var(--st-color-bg-subtle);
 }
 
+.lock-brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-2);
+}
+
 .brand-mark {
   display: inline-flex;
   align-items: center;
   gap: var(--st-space-2);
   color: var(--st-color-accent-default);
+}
+
+.lock-version-btn {
+  color: var(--st-color-text-tertiary);
+}
+
+.lock-version-label {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .brand-title {
@@ -29,11 +45,47 @@
 }
 
 .lock-main {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--st-space-6);
+}
+
+.lock-update-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-3);
+  padding: var(--st-space-2) var(--st-space-4);
+  background-color: var(--st-color-accent-subtle);
+  border-bottom: 1px solid var(--st-color-border-subtle);
+}
+
+.lock-update-banner-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-2);
+  color: var(--st-color-text-primary);
+}
+
+.lock-update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--st-border-radius-full);
+  background-color: var(--st-color-accent-default);
+  flex-shrink: 0;
+}
+
+.lock-update-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-1);
 }
 
 .lock-stage {

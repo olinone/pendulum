@@ -38,6 +38,12 @@
   color: var(--st-color-accent-text);
 }
 
+.update-indicator-content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-1);
+}
+
 .update-dot {
   width: 6px;
   height: 6px;
@@ -49,4 +55,14 @@
 .update-label {
   font-size: var(--st-font-xs);
   font-weight: var(--st-font-weight-medium);
+}
+
+.version-indicator-btn {
+  color: var(--st-color-text-tertiary);
+}
+
+.version-label {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-xs);
+  font-variant-numeric: tabular-nums;
 }

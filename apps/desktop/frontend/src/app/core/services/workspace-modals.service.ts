@@ -23,6 +23,7 @@ import {
   SettingsModalResult,
   SettingsTab,
 } from '../../modals/settings-modal/settings-modal';
+import { UpdateModalComponent } from '../../modals/update-modal/update-modal';
 import {
   WorkspaceSettingsModalComponent,
   WorkspaceSettingsModalResult,
@@ -42,6 +43,7 @@ export class WorkspaceModalsService {
   private readonly modalService = inject(ModalService);
 
   private settingsModalOpen = false;
+  private updateModalOpen = false;
 
   openAddWorkspaceModal(closeDrawer: () => void, initialMode: AddWorkspaceMode = 'new'): void {
     this.modalService.showModal({
@@ -158,6 +160,22 @@ export class WorkspaceModalsService {
         if (res?.deleteRequested) {
           this.confirmDeleteActiveWorkspace(closeDrawer);
         }
+      },
+    });
+  }
+
+  openUpdateModal(): void {
+    if (this.updateModalOpen) {
+      return;
+    }
+    this.updateModalOpen = true;
+    this.modalService.showModal({
+      component: UpdateModalComponent,
+      title: 'Software Update',
+      size: 'sm',
+      variant: 'raised',
+      onModalClosed: () => {
+        this.updateModalOpen = false;
       },
     });
   }
