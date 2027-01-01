@@ -121,14 +121,22 @@ function createTokenHighlightExtension(getCtx: () => ResolveContext | null): Ext
       from: match.from,
       to,
       options: items.map((item) => ({
-        label: item.name,
-        detail: [item.argsHint, item.scope, item.value].filter(Boolean).join(' · '),
-        apply:
-          item.kind === 'helper'
-            ? item.requiresArgs
-              ? `{[${item.name}:]}`
-              : `{[${item.name}]}`
-            : `{{${item.name}}}`,
+        label: item.argsHint ? `${item.name}${item.argsHint}` : item.name,
+        detail: [item.scope, item.value].filter(Boolean).join(' · '),
+        apply: (view, _completion, from, replaceTo) => {
+          const withArgs = item.kind === 'helper' && !!item.insertWithArgs;
+          const insert =
+            item.kind === 'helper'
+              ? withArgs
+                ? `{[${item.name}:]}`
+                : `{[${item.name}]}`
+              : `{{${item.name}}}`;
+          const anchor = withArgs ? from + insert.length - 2 : from + insert.length;
+          view.dispatch({
+            changes: { from, to: replaceTo, insert },
+            selection: { anchor },
+          });
+        },
       })),
       filter: false,
     };

@@ -120,6 +120,15 @@ describe('WorkspaceStore', () => {
     // Opt out of inherited headers
     store.inheritHeaders.set(false);
     expect(store.inheritedHeaders()).toEqual([]);
+
+    // Runtime-only helpers stay readable in the preview URL instead of encoding prose descriptions
+    store.params.set([
+      { id: 1, key: 'Test', value: '{[randomInt:3:300]}', enabled: true },
+      { id: 2, key: 'Tag', value: '{[base64:hello]}', enabled: true },
+    ]);
+    expect(store.resolvedUrl()).toBe(
+      'https://api.example.com/invoices/inv%201?Test={[randomInt:3:300]}&Tag=aGVsbG8%3D',
+    );
   });
 
   it('performs addRequest, saveRequest, duplicateRequest, and deleteRequest via PendulumApi', async () => {

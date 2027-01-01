@@ -8,6 +8,7 @@ export interface ResolvedToken {
   value: string;
   scope: string;
   secret: boolean;
+  runtimeOnly?: boolean;
 }
 
 export interface VarEntry {
@@ -27,11 +28,12 @@ export interface ResolveContext {
 }
 
 export interface CompletionCandidate {
+  id: string;
   kind: 'var' | 'helper';
   scopeKind: ScopeKind;
   name: string;
   argsHint?: string;
-  requiresArgs?: boolean;
+  insertWithArgs?: boolean;
   scope: string;
   value: string;
 }
@@ -271,15 +273,37 @@ export function listCompletionCandidates(
   const q = query.trim().toLowerCase();
 
   if (kind === 'helper') {
-    return RUNTIME_HELPERS.filter((h) => !q || h.name.toLowerCase().includes(q)).map((h) => ({
-      kind: 'helper',
-      scopeKind: 'helper',
-      name: h.name,
-      argsHint: h.argsHint,
-      requiresArgs: h.requiresArgs,
-      scope: 'helper',
-      value: h.preview(),
-    }));
+    const out: CompletionCandidate[] = [];
+    for (const h of RUNTIME_HELPERS) {
+      if (q && !h.name.toLowerCase().includes(q)) {
+        continue;
+      }
+      if (!h.requiresArgs) {
+        out.push({
+          id: `helper:${h.name}`,
+          kind: 'helper',
+          scopeKind: 'helper',
+          name: h.name,
+          insertWithArgs: false,
+          scope: 'helper',
+          value: h.preview(),
+        });
+      }
+      if (h.argsHint) {
+        const cleanHint = h.argsHint.replace(/^\[|\]$/g, '');
+        out.push({
+          id: `helper:${h.name}:args`,
+          kind: 'helper',
+          scopeKind: 'helper',
+          name: h.name,
+          argsHint: cleanHint,
+          insertWithArgs: true,
+          scope: 'helper',
+          value: h.requiresArgs ? h.preview() : 'with arguments',
+        });
+      }
+    }
+    return out;
   }
 
   const seen = new Set<string>();
@@ -297,6 +321,7 @@ export function listCompletionCandidates(
       seen.add(name);
       if (!q || name.toLowerCase().includes(q)) {
         out.push({
+          id: `var:${name}`,
           kind: 'var',
           scopeKind,
           name,
@@ -384,7 +409,7 @@ function resolveHelperToken(
     secret: false,
   });
 
-  const valid = (preview: string): ResolvedToken => ({
+  const valid = (preview: string, runtimeOnly = false): ResolvedToken => ({
     kind: 'helper',
     scopeKind: 'helper',
     name: inner,
@@ -392,6 +417,7 @@ function resolveHelperToken(
     value: argSecret && !revealSecrets ? '••••••••' : preview,
     scope: argSecret ? 'helper · secret' : 'helper',
     secret: argSecret,
+    runtimeOnly,
   });
 
   switch (name) {
@@ -399,6 +425,11 @@ function resolveHelperToken(
     case 'ulid':
     case 'randomBool':
     case 'randomEmail':
+      if (hasArgs) {
+        return invalid(`${name} does not accept arguments`);
+      }
+      return valid(helper.preview(), true);
+
     case 'tomorrow':
     case 'yesterday':
       if (hasArgs) {
@@ -408,40 +439,40 @@ function resolveHelperToken(
 
     case 'nanoid': {
       if (!hasArgs) {
-        return valid(helper.preview());
+        return valid(helper.preview(), true);
       }
       const len = Number(resolvedArgs.trim());
       if (!Number.isInteger(len) || len < 1 || len > 128) {
         return invalid('nanoid length must be 1–128');
       }
-      return valid(`${len}-char NanoID (runtime)`);
+      return valid(`${len}-char NanoID (runtime)`, true);
     }
 
     case 'randomHex': {
       if (!hasArgs) {
-        return valid(helper.preview());
+        return valid(helper.preview(), true);
       }
       const bytes = Number(resolvedArgs.trim());
       if (!Number.isInteger(bytes) || bytes < 1 || bytes > 256) {
         return invalid('randomHex bytes must be 1–256');
       }
-      return valid(`${bytes * 2}-char hex (runtime)`);
+      return valid(`${bytes * 2}-char hex (runtime)`, true);
     }
 
     case 'randomString': {
       if (!hasArgs) {
-        return valid(helper.preview());
+        return valid(helper.preview(), true);
       }
       const len = Number(resolvedArgs.trim());
       if (!Number.isInteger(len) || len < 1 || len > 256) {
         return invalid('randomString length must be 1–256');
       }
-      return valid(`${len}-char alphanum (runtime)`);
+      return valid(`${len}-char alphanum (runtime)`, true);
     }
 
     case 'randomInt': {
       if (!hasArgs) {
-        return valid(helper.preview());
+        return valid(helper.preview(), true);
       }
       const parts = resolvedArgs.split(':');
       if (parts.length === 1) {
@@ -449,7 +480,7 @@ function resolveHelperToken(
         if (!Number.isInteger(max) || max < 0) {
           return invalid('randomInt max must be >= 0');
         }
-        return valid(`0–${max} (runtime)`);
+        return valid(`0–${max} (runtime)`, true);
       }
       if (parts.length === 2) {
         const min = Number(parts[0].trim());
@@ -457,7 +488,7 @@ function resolveHelperToken(
         if (!Number.isInteger(min) || !Number.isInteger(max) || min > max) {
           return invalid('randomInt requires integer min <= max');
         }
-        return valid(`${min}–${max} (runtime)`);
+        return valid(`${min}–${max} (runtime)`, true);
       }
       return invalid('randomInt accepts :max or :min:max');
     }
@@ -473,7 +504,7 @@ function resolveHelperToken(
       if (choices.length === 0) {
         return invalid('randomChoice requires at least one value');
       }
-      return valid(`one of: ${choices.join(', ')}`);
+      return valid(`one of: ${choices.join(', ')}`, true);
     }
 
     case 'timestamp':
@@ -531,13 +562,13 @@ function resolveHelperToken(
       if (!hasArgs) {
         return invalid('sha256 requires :<value>');
       }
-      return valid('64-char SHA-256 hex (runtime)');
+      return valid('64-char SHA-256 hex (runtime)', true);
 
     case 'hmacSha256':
       if (!hasArgs || !resolvedArgs.includes(':')) {
         return invalid('hmacSha256 requires :<secret>:<message>');
       }
-      return valid('64-char HMAC-SHA256 hex (runtime)');
+      return valid('64-char HMAC-SHA256 hex (runtime)', true);
 
     case 'lower':
       if (!hasArgs) {

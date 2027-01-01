@@ -161,10 +161,11 @@ describe('template-resolver', () => {
   });
 
   describe('listCompletionCandidates', () => {
-    it('filters helper candidates by query', () => {
+    it('filters helper candidates by query and offers argumentless + argument variants', () => {
       const ctx = createContext();
       const all = listCompletionCandidates('helper', '', ctx);
-      expect(all.map((c) => c.name)).toEqual([
+      const uniqueNames = Array.from(new Set(all.map((c) => c.name)));
+      expect(uniqueNames).toEqual([
         'uuid',
         'ulid',
         'nanoid',
@@ -191,8 +192,27 @@ describe('template-resolver', () => {
         'upper',
       ]);
 
+      // Optional-arg helpers offer both argumentless and argument variants
+      const randIntVariants = listCompletionCandidates('helper', 'randomInt', ctx);
+      expect(randIntVariants).toHaveLength(2);
+      expect(randIntVariants[0]).toMatchObject({ name: 'randomInt', insertWithArgs: false });
+      expect(randIntVariants[1]).toMatchObject({
+        name: 'randomInt',
+        argsHint: ':min:max',
+        insertWithArgs: true,
+      });
+
+      // Required-arg helpers offer only the argument variant
+      const base64Variants = listCompletionCandidates('helper', 'base64Url', ctx);
+      expect(base64Variants).toHaveLength(1);
+      expect(base64Variants[0]).toMatchObject({
+        name: 'base64Url',
+        argsHint: ':<value>',
+        insertWithArgs: true,
+      });
+
       const filtered = listCompletionCandidates('helper', 'time', ctx);
-      expect(filtered.map((c) => c.name)).toEqual([
+      expect(Array.from(new Set(filtered.map((c) => c.name)))).toEqual([
         'timestamp',
         'timestampMs',
         'isoTimestamp',

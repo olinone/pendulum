@@ -146,10 +146,10 @@ export class VarInputComponent {
       return;
     }
     const text = inputEl.value;
-    const isRequiredArgsHelper = item.kind === 'helper' && !!item.requiresArgs;
+    const withArgs = item.kind === 'helper' && !!item.insertWithArgs;
     const token =
       item.kind === 'helper'
-        ? isRequiredArgsHelper
+        ? withArgs
           ? `{[${item.name}:]}`
           : `{[${item.name}]}`
         : `{{${item.name}}}`;
@@ -162,17 +162,18 @@ export class VarInputComponent {
     }
 
     const updated = text.slice(0, comp.startIndex) + token + text.slice(end);
-    const nextCursor = isRequiredArgsHelper
+    const nextCursor = withArgs
       ? comp.startIndex + token.length - 2
       : comp.startIndex + token.length;
 
     this.completion.set(null);
+    inputEl.value = updated;
     this.valueChange.emit(updated);
 
-    queueMicrotask(() => {
+    setTimeout(() => {
       inputEl.focus();
       inputEl.setSelectionRange(nextCursor, nextCursor);
-    });
+    }, 0);
   }
 
   private scrollCompletionItemIntoView(index: number): void {

@@ -94,7 +94,7 @@
         [style.top.px]="comp.topPx"
         [style.min-width.px]="comp.minWidthPx"
       >
-        @for (item of completionItems(); track item.name; let i = $index) {
+        @for (item of completionItems(); track item.id; let i = $index) {
           <button
             type="button"
             role="option"

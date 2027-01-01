@@ -298,8 +298,26 @@ export class WorkspaceStore {
     const resolveStr = (input: string) =>
       input.replace(new RegExp(TOKEN_REGEX.source, 'g'), (match) => {
         const res = resolveTemplateToken(match, ctx);
-        return res.found ? res.value : match;
+        return res.found && !res.runtimeOnly ? res.value : match;
       });
+    const encodeParamPart = (input: string) => {
+      const regex = new RegExp(TOKEN_REGEX.source, 'g');
+      let out = '';
+      let lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = regex.exec(input)) !== null) {
+        if (match.index > lastIndex) {
+          out += encodeURIComponent(input.slice(lastIndex, match.index));
+        }
+        const res = resolveTemplateToken(match[0], ctx);
+        out += res.found && !res.runtimeOnly ? encodeURIComponent(res.value) : match[0];
+        lastIndex = regex.lastIndex;
+      }
+      if (lastIndex < input.length) {
+        out += encodeURIComponent(input.slice(lastIndex));
+      }
+      return out;
+    };
 
     const resolvedPathMap: Record<string, string> = {};
     for (const pp of this.activePathParams()) {
@@ -314,10 +332,7 @@ export class WorkspaceStore {
       return base;
     }
     const qs = activeParams
-      .map(
-        (p) =>
-          `${encodeURIComponent(resolveStr(p.key))}=${encodeURIComponent(resolveStr(p.value))}`,
-      )
+      .map((p) => `${encodeParamPart(p.key)}=${encodeParamPart(p.value)}`)
       .join('&');
     const sep = base.includes('?') ? '&' : '?';
     return `${base}${sep}${qs}`;
