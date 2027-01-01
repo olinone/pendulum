@@ -104,4 +104,18 @@ describe('StatusBarComponent', () => {
     updateBtn.click();
     expect(openedUpdate).toBe(1);
   });
+
+  it('always displays the current version and emits openAbout on click', () => {
+    const updates = TestBed.inject(UpdateStore);
+    let openedAbout = 0;
+    component.openAbout.subscribe(() => openedAbout++);
+
+    const versionBtn = fixture.nativeElement.querySelector(
+      '.version-indicator-btn',
+    ) as HTMLButtonElement;
+    expect(versionBtn).toBeTruthy();
+    expect(versionBtn.textContent).toContain(updates.currentVersion);
+    versionBtn.click();
+    expect(openedAbout).toBe(1);
+  });
 });

@@ -44,6 +44,17 @@
       variant="ghost"
       size="sm"
       type="button"
+      class="version-indicator-btn"
+      title="About Pendulum"
+      (click)="openAbout.emit()"
+    >
+      <span class="version-label">{{ updates.currentVersion }}</span>
+    </button>
+    <button
+      stButton
+      variant="ghost"
+      size="sm"
+      type="button"
       aria-label="Settings"
       title="Settings (⌘,)"
       (click)="openSettings.emit()"

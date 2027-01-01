@@ -1,9 +1,22 @@
 <div class="lock-shell">
   <header class="lock-header">
-    <span class="brand-mark">
-      <st-icon name="pendulum" size="md"></st-icon>
-      <span class="brand-title">Pendulum</span>
-    </span>
+    <div class="lock-brand-group">
+      <span class="brand-mark">
+        <st-icon name="pendulum" size="md"></st-icon>
+        <span class="brand-title">Pendulum</span>
+      </span>
+      <button
+        stButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="lock-version-btn"
+        title="About Pendulum"
+        (click)="openAbout.emit()"
+      >
+        <span class="lock-version-label">{{ updates.currentVersion }}</span>
+      </button>
+    </div>
     <button
       stButton
       variant="ghost"
@@ -20,6 +33,38 @@
   <st-divider [margin]="false"></st-divider>
 
   <main class="lock-main">
+    @if (updates.availableVersion(); as ver) {
+      @if (!updateBannerDismissed()) {
+        <div class="lock-update-banner" role="status">
+          <div class="lock-update-banner-text">
+            <span class="lock-update-dot" aria-hidden="true"></span>
+            <span class="st-body-s">Pendulum {{ ver }} is available</span>
+          </div>
+          <div class="lock-update-banner-actions">
+            <button
+              stButton
+              variant="outline"
+              size="sm"
+              type="button"
+              (click)="openUpdate.emit()"
+            >
+              Update…
+            </button>
+            <button
+              stButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              aria-label="Dismiss update notice"
+              (click)="updateBannerDismissed.set(true)"
+            >
+              <st-icon name="close" size="xs"></st-icon>
+            </button>
+          </div>
+        </div>
+      }
+    }
+
     <div class="lock-stage">
       <div class="lock-card-wrap">
         <st-card class="lock-card" variant="flat" [padding]="true">

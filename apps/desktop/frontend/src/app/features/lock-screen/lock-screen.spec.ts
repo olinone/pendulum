@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ModalService, provideIcons, provideStrata } from 'ngx-strata';
 import { vi } from 'vitest';
+import { UpdateCheckResult } from '../../../bindings/github.com/olinone/pendulum/apps/desktop/models';
 import {
   Manifest,
   WorkspaceCounts,
@@ -10,6 +11,7 @@ import {
 } from '../../../bindings/github.com/olinone/pendulum/internal/vault/models';
 import { PendulumApi } from '../../core/api/pendulum-api';
 import { createMockPendulumApi } from '../../core/api/pendulum-api.mock';
+import { UpdateStore } from '../../core/state/update-store';
 import { AddWorkspaceModalComponent } from '../../modals/add-workspace-modal/add-workspace-modal';
 import { APP_ICONS } from '../../shared/utils/icon.config';
 import { LockScreenComponent } from './lock-screen';
@@ -228,5 +230,60 @@ describe('LockScreenComponent', () => {
     fixture.componentRef.setInput('isGitRepo', false);
     fixture.detectChanges();
     expect(card.querySelector('.workspace-git-badge')).toBeNull();
+  });
+
+  it('shows current version in header and a dismissible update banner when an update is available', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LockScreenComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideStrata(),
+        provideIcons(APP_ICONS),
+        { provide: PendulumApi, useValue: createMockPendulumApi() },
+      ],
+    }).compileComponents();
+
+    const updates = TestBed.inject(UpdateStore);
+    fixture = TestBed.createComponent(LockScreenComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    let aboutClicks = 0;
+    let updateClicks = 0;
+    component.openAbout.subscribe(() => aboutClicks++);
+    component.openUpdate.subscribe(() => updateClicks++);
+
+    const versionBtn = el.querySelector('.lock-version-btn') as HTMLButtonElement | null;
+    expect(versionBtn?.textContent).toContain(updates.currentVersion);
+    versionBtn?.click();
+    expect(aboutClicks).toBe(1);
+
+    expect(el.querySelector('.lock-update-banner')).toBeNull();
+
+    updates.result.set(
+      new UpdateCheckResult({
+        currentVersion: 'v0.9.3',
+        latestVersion: 'v0.9.4',
+        updateAvailable: true,
+        message: 'Update available: v0.9.4',
+      }),
+    );
+    fixture.detectChanges();
+
+    const banner = el.querySelector('.lock-update-banner');
+    expect(banner?.textContent).toContain('Pendulum v0.9.4 is available');
+
+    const bannerButtons = Array.from(banner!.querySelectorAll('button')) as HTMLButtonElement[];
+    bannerButtons.find((b) => b.textContent?.includes('Update…'))!.click();
+    expect(updateClicks).toBe(1);
+
+    const dismissBtn = banner!.querySelector(
+      'button[aria-label="Dismiss update notice"]',
+    ) as HTMLButtonElement;
+    dismissBtn.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.lock-update-banner')).toBeNull();
   });
 });

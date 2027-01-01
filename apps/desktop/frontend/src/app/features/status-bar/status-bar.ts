@@ -17,6 +17,7 @@ export class StatusBarComponent {
 
   readonly toggleConsole = output<void>();
   readonly openSettings = output<void>();
+  readonly openAbout = output<void>();
   readonly openUpdate = output<void>();
 
   readonly proxyIndicator = computed<{ label: string; title: string } | null>(() => {

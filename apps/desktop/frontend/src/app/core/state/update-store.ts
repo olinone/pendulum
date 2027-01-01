@@ -3,13 +3,14 @@ import { UpdateCheckResult } from '../../../bindings/github.com/olinone/pendulum
 import { PendulumApi } from '../api/pendulum-api';
 import { APP_VERSION } from '../version';
 
-export const UPDATE_CHECK_INITIAL_DELAY_MS = 5_000;
+export const UPDATE_CHECK_INITIAL_DELAY_MS = 1_000;
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
 export class UpdateStore {
   private readonly api = inject(PendulumApi);
 
+  readonly currentVersion = `v${APP_VERSION}`;
   readonly result = signal<UpdateCheckResult | null>(null);
   readonly checking = signal(false);
 

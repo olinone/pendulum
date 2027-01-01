@@ -88,7 +88,7 @@ describe('SettingsAboutTabComponent', () => {
     expect(reports).toBe(1);
   });
 
-  it('shows Install & Restart when self-update is available, progress while updating, and Download fallback otherwise', () => {
+  it('shows an Update button when an update is available and emits openUpdateModal on click', () => {
     fixture.componentRef.setInput(
       'updateResult',
       new UpdateCheckResult({
@@ -96,60 +96,18 @@ describe('SettingsAboutTabComponent', () => {
         latestVersion: 'v0.9.2',
         updateAvailable: true,
         canSelfUpdate: true,
-        releaseUrl: 'https://github.com/olinone/pendulum/releases/tag/v0.9.2',
-        downloadUrl: 'https://github.com/olinone/pendulum/releases/download/v0.9.2/Pendulum.dmg',
         message: 'Update available: v0.9.2 (you have v0.9.1).',
       }),
     );
     fixture.detectChanges();
 
-    let installs = 0;
-    let downloads = 0;
-    let notes = 0;
-    component.installUpdate.subscribe(() => installs++);
-    component.downloadUpdate.subscribe(() => downloads++);
-    component.openReleaseNotes.subscribe(() => notes++);
+    let opens = 0;
+    component.openUpdateModal.subscribe(() => opens++);
 
-    const getButtons = () =>
-      Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
-    getButtons().find((b) => b.textContent?.includes('Install & Restart (v0.9.2)'))!.click();
-    getButtons().find((b) => b.textContent?.includes('Release Notes'))!.click();
-    expect(installs).toBe(1);
-    expect(notes).toBe(1);
-
-    // Updating state shows progress bar
-    fixture.componentRef.setInput('updating', true);
-    fixture.componentRef.setInput('updateProgress', {
-      stage: 'downloading',
-      bytesDownloaded: 50,
-      totalBytes: 100,
-      percent: 50,
-      message: 'Downloading… 50%',
-    });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Downloading… 50%');
-
-    // Fallback when self-update is unavailable
-    fixture.componentRef.setInput('updating', false);
-    fixture.componentRef.setInput(
-      'updateResult',
-      new UpdateCheckResult({
-        currentVersion: 'v0.9.1',
-        latestVersion: 'v0.9.2',
-        updateAvailable: true,
-        canSelfUpdate: false,
-        selfUpdateHint: 'Self-update is only available in installed app bundles.',
-        releaseUrl: 'https://github.com/olinone/pendulum/releases/tag/v0.9.2',
-        downloadUrl: 'https://github.com/olinone/pendulum/releases/download/v0.9.2/Pendulum.dmg',
-        message: 'Update available: v0.9.2 (you have v0.9.1).',
-      }),
-    );
-    fixture.detectChanges();
-    getButtons().find((b) => b.textContent?.includes('Download v0.9.2'))!.click();
-    expect(downloads).toBe(1);
-    expect(fixture.nativeElement.textContent).toContain(
-      'Self-update is only available in installed app bundles.',
-    );
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    buttons.find((b) => b.textContent?.includes('Update…'))!.click();
+    expect(opens).toBe(1);
   });
 });

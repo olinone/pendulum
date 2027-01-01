@@ -18,6 +18,8 @@
         (workspaceOpened)="onLockScreenOpened()"
         (workspaceDeleted)="onLockScreenDeleted()"
         (openSettings)="modals.openSettingsModal(closeDrawer)"
+        (openAbout)="modals.openSettingsModal(closeDrawer, 'about')"
+        (openUpdate)="modals.openUpdateModal()"
       ></app-lock-screen>
     }
   } @else {
@@ -164,7 +166,8 @@
         [consoleCount]="consoleItems().length"
         (toggleConsole)="toggleConsole()"
         (openSettings)="modals.openSettingsModal(closeDrawer)"
-        (openUpdate)="modals.openSettingsModal(closeDrawer, 'about')"
+        (openAbout)="modals.openSettingsModal(closeDrawer, 'about')"
+        (openUpdate)="modals.openUpdateModal()"
       ></app-status-bar>
     </div>
   }

@@ -107,4 +107,28 @@ describe('WorkspaceModalsService', () => {
     expect(showAlertSpy).toHaveBeenCalledTimes(1);
     expect(reloadSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('guards double-opening the Update modal and resets flag on close', () => {
+    const showModalSpy = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideStrata(),
+        { provide: PendulumApi, useValue: createMockPendulumApi() },
+        { provide: ModalService, useValue: { showModal: showModalSpy, showAlert: vi.fn() } },
+      ],
+    });
+
+    const service = TestBed.inject(WorkspaceModalsService);
+    service.openUpdateModal();
+    service.openUpdateModal();
+    expect(showModalSpy).toHaveBeenCalledTimes(1);
+    expect(showModalSpy.mock.calls[0][0]).toMatchObject({
+      title: 'Software Update',
+      size: 'sm',
+    });
+
+    showModalSpy.mock.calls[0][0].onModalClosed?.();
+    service.openUpdateModal();
+    expect(showModalSpy).toHaveBeenCalledTimes(2);
+  });
 });

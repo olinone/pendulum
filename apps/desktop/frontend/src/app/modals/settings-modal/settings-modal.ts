@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import {
   DarkmodeService,
   ModalService,
@@ -18,9 +18,10 @@ import {
   ProxySettings,
   Settings,
 } from '../../../bindings/github.com/olinone/pendulum/internal/settings/models';
-import { PendulumApi, UpdateProgress } from '../../core/api/pendulum-api';
+import { PendulumApi } from '../../core/api/pendulum-api';
 import { UpdateStore } from '../../core/state/update-store';
 import { APP_VERSION } from '../../core/version';
+import { UpdateModalComponent } from '../update-modal/update-modal';
 import { SettingsAboutTabComponent } from './settings-about-tab/settings-about-tab';
 import { SettingsGeneralTabComponent } from './settings-general-tab/settings-general-tab';
 import { ProxyMode, SettingsNetworkTabComponent } from './settings-network-tab/settings-network-tab';
@@ -50,7 +51,7 @@ export type SettingsTab = 'general' | 'network' | 'security' | 'about';
   templateUrl: './settings-modal.html',
   styleUrl: './settings-modal.css',
 })
-export class SettingsModalComponent implements OnInit, OnDestroy {
+export class SettingsModalComponent implements OnInit {
   readonly initialTab = input<SettingsTab>('general');
 
   private readonly api = inject(PendulumApi);
@@ -83,20 +84,11 @@ export class SettingsModalComponent implements OnInit, OnDestroy {
   readonly cliError = signal('');
   readonly resetBusy = signal(false);
   readonly resetError = signal('');
-  readonly updating = signal(false);
-  readonly updateProgress = signal<UpdateProgress | null>(null);
-  readonly updateError = signal('');
 
   private lastSaved: Settings | undefined;
-  private offUpdateProgress: (() => void) | undefined;
 
   async ngOnInit(): Promise<void> {
     this.activeTab.set(this.initialTab());
-    this.offUpdateProgress = this.api.onEventWithData<UpdateProgress>('update:progress', (p) => {
-      if (p) {
-        this.updateProgress.set(p);
-      }
-    });
     try {
       const [cfg, info, cli, diag] = await Promise.all([
         this.api.getSettings(),
@@ -213,45 +205,13 @@ export class SettingsModalComponent implements OnInit, OnDestroy {
     await this.updates.check(false, this.appInfo()?.version || `v${APP_VERSION}`);
   }
 
-  async installUpdate(): Promise<void> {
-    this.updateError.set('');
-    this.updating.set(true);
-    this.updateProgress.set({
-      stage: 'downloading',
-      bytesDownloaded: 0,
-      totalBytes: 0,
-      percent: 0,
-      message: 'Preparing update…',
+  openUpdateModal(): void {
+    this.modalService.showModal({
+      component: UpdateModalComponent,
+      title: 'Software Update',
+      size: 'sm',
+      variant: 'raised',
     });
-    try {
-      await this.api.installUpdate();
-    } catch (err) {
-      this.updating.set(false);
-      this.updateError.set(err instanceof Error ? err.message : String(err));
-    }
-  }
-
-  async downloadUpdate(): Promise<void> {
-    const res = this.updates.result();
-    const url = res?.downloadUrl || res?.releaseUrl;
-    if (!url) {
-      return;
-    }
-    try {
-      await this.api.openExternalURL(url);
-    } catch {
-    }
-  }
-
-  async openReleaseNotes(): Promise<void> {
-    const url = this.updates.result()?.releaseUrl;
-    if (!url) {
-      return;
-    }
-    try {
-      await this.api.openExternalURL(url);
-    } catch {
-    }
   }
 
   confirmResetApp(): void {
@@ -326,10 +286,6 @@ export class SettingsModalComponent implements OnInit, OnDestroy {
       );
     } catch {
     }
-  }
-
-  ngOnDestroy(): void {
-    this.offUpdateProgress?.();
   }
 
   close(): void {
