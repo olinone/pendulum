@@ -27,24 +27,29 @@
 
 ## Features
 
-- Collections (with inherited variables, headers, auth, and timeout/TLS
-  defaults), requests, path & query params, headers, Bearer & Basic auth,
-  JSON/raw editor (CodeMirror 6), timeout, HTTP/SOCKS proxy, and TLS/CA
-  overrides
-- Reusable variable presets with optional environment overrides
-- Scoped templates (`{{var}}`) and runtime helpers (`{[uuid]}`, `{[ulid]}`,
-  `{[nanoid]}`, `{[randomHex]}`, `{[randomInt]}`, `{[randomBool]}`,
-  `{[randomEmail]}`, `{[timestamp]}`, `{[timestampMs]}`, `{[isoTimestamp]}`,
-  `{[date]}`, `{[tomorrow]}`, `{[yesterday]}`, `{[time]}`, `{[httpDate]}`) with
-  inline highlighting, autocomplete, and an in-app reference
-- Precedence: `CLI override > preset > collection > env > global`
-- OpenAPI 2.0 / 3.0 / 3.1 / 3.2 import and non-destructive sync diff
-- cURL import, Copy as cURL (masked or resolved), and bundle export
-  (placeholders, raw, encrypted)
-- Out-of-Git encrypted request history
-- Built-in Git workflow: pull, fetch, switch/create branches, selective commit &
-  push with diff viewer, per-file discard, optional auto-branching off
-  `main`/`master`, and **Open PR** links
+- **Local-first, zero cloud baggage** — No accounts, no forced cloud sync, and
+  no SaaS bloatware. Everything runs locally on your machine, and your request
+  history stays encrypted outside your repo.
+- **Unintrusive Git collaboration** — Requests, collections, and presets live as
+  clean, separate JSON files so you aren't committing clutter. Pull, switch
+  branches, selectively commit with a built-in diff viewer, and open PRs right
+  from the app—while secrets stay encrypted per file so they can safely live in
+  Git.
+- **Swap presets without breaking your setup** — Stop manually fiddling with
+  values like `userId` every time you test a different account or scenario.
+  Switch between reusable variable presets and environment overrides cleanly,
+  backed by `{{var}}` templates and runtime helpers (UUIDs, timestamps, random
+  values).
+- **Companion CLI for scripts & AI agents** — Run saved requests, apply presets
+  or overrides, and get clean `--json` or `--response-only` output (with secrets
+  redacted) straight from the terminal—making your workspace easy to use in CI,
+  shell scripts, or with AI agents.
+- **Organized requests & collections** — Group requests with inherited
+  variables, headers, auth (Bearer & Basic), timeouts, and proxy/TLS defaults,
+  paired with a CodeMirror 6 JSON/raw editor.
+- **OpenAPI & cURL ready** — Import OpenAPI 2.0–3.2 specs with non-destructive
+  sync diffs, import or copy requests as cURL (masked or resolved), and export
+  workspaces as bundles.
 
 ## Storage & Security
 
