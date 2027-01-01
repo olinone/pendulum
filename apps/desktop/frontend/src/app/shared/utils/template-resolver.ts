@@ -30,15 +30,47 @@ export interface CompletionCandidate {
   kind: 'var' | 'helper';
   scopeKind: ScopeKind;
   name: string;
+  argsHint?: string;
+  requiresArgs?: boolean;
   scope: string;
   value: string;
 }
 
+export type HelperCategory = 'IDs & Random' | 'Dates & Times' | 'Encoding & Hashing';
+
 export interface RuntimeHelperDef {
   name: string;
-  category: 'IDs & Random' | 'Dates & Times';
+  category: HelperCategory;
+  argsHint?: string;
+  requiresArgs?: boolean;
   description: string;
   preview: () => string;
+}
+
+const OFFSET_REGEX = /^([+-]?)(\d+)([smhdw])$/;
+
+function parseOffsetMs(raw: string): number | null {
+  const m = OFFSET_REGEX.exec(raw.trim());
+  if (!m) {
+    return null;
+  }
+  const amount = Number(m[2]);
+  if (!Number.isSafeInteger(amount)) {
+    return null;
+  }
+  const unitMs: Record<string, number> = {
+    s: 1_000,
+    m: 60_000,
+    h: 3_600_000,
+    d: 86_400_000,
+    w: 7 * 86_400_000,
+  };
+  const ms = amount * unitMs[m[3]];
+  return m[1] === '-' ? -ms : ms;
+}
+
+function dateWithOffset(offsetMs = 0): Date {
+  return new Date(Date.now() + offsetMs);
 }
 
 function formatUtcDate(offsetDays = 0): string {
@@ -47,6 +79,15 @@ function formatUtcDate(offsetDays = 0): string {
     d.setUTCDate(d.getUTCDate() + offsetDays);
   }
   return d.toISOString().slice(0, 10);
+}
+
+function utf8ToBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (const b of bytes) {
+    bin += String.fromCharCode(b);
+  }
+  return btoa(bin);
 }
 
 export const RUNTIME_HELPERS: readonly RuntimeHelperDef[] = [
@@ -65,19 +106,22 @@ export const RUNTIME_HELPERS: readonly RuntimeHelperDef[] = [
   {
     name: 'nanoid',
     category: 'IDs & Random',
-    description: 'URL-safe 21-char NanoID',
+    argsHint: '[:length]',
+    description: 'URL-safe NanoID (default 21 chars, 1–128)',
     preview: () => '21-char NanoID (runtime)',
   },
   {
     name: 'randomHex',
     category: 'IDs & Random',
-    description: '32-char crypto-random hex string',
+    argsHint: '[:bytes]',
+    description: 'Crypto-random hex string (default 16 bytes, 1–256)',
     preview: () => '32-char hex (runtime)',
   },
   {
     name: 'randomInt',
     category: 'IDs & Random',
-    description: 'Random integer from 0 to 999,999',
+    argsHint: '[:min:max]',
+    description: 'Random integer (default 0–999,999, or :max / :min:max)',
     preview: () => '0–999999 (runtime)',
   },
   {
@@ -93,27 +137,46 @@ export const RUNTIME_HELPERS: readonly RuntimeHelperDef[] = [
     preview: () => 'test-xxxxxxxx@example.com',
   },
   {
+    name: 'randomString',
+    category: 'IDs & Random',
+    argsHint: '[:length]',
+    description: 'Random alphanumeric string (default 16 chars, 1–256)',
+    preview: () => '16-char alphanum (runtime)',
+  },
+  {
+    name: 'randomChoice',
+    category: 'IDs & Random',
+    argsHint: ':a,b,c',
+    requiresArgs: true,
+    description: 'Randomly picks one item from a comma-separated list',
+    preview: () => 'picks one value (runtime)',
+  },
+  {
     name: 'timestamp',
     category: 'Dates & Times',
-    description: 'Current Unix timestamp (seconds)',
+    argsHint: '[:±offset]',
+    description: 'Unix timestamp in seconds (optional offset, e.g. +1h, -5m)',
     preview: () => String(Math.floor(Date.now() / 1000)),
   },
   {
     name: 'timestampMs',
     category: 'Dates & Times',
-    description: 'Current Unix timestamp (milliseconds)',
+    argsHint: '[:±offset]',
+    description: 'Unix timestamp in milliseconds (optional offset)',
     preview: () => String(Date.now()),
   },
   {
     name: 'isoTimestamp',
     category: 'Dates & Times',
-    description: 'Current UTC timestamp (RFC 3339)',
+    argsHint: '[:±offset]',
+    description: 'UTC timestamp in RFC 3339 format (optional offset)',
     preview: () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
   },
   {
     name: 'date',
     category: 'Dates & Times',
-    description: "Today's UTC date (YYYY-MM-DD)",
+    argsHint: '[:±offset]',
+    description: 'UTC date YYYY-MM-DD (optional offset, e.g. +7d, -1w)',
     preview: () => formatUtcDate(0),
   },
   {
@@ -131,14 +194,72 @@ export const RUNTIME_HELPERS: readonly RuntimeHelperDef[] = [
   {
     name: 'time',
     category: 'Dates & Times',
-    description: 'Current UTC time (HH:MM:SS)',
+    argsHint: '[:±offset]',
+    description: 'UTC time HH:MM:SS (optional offset)',
     preview: () => new Date().toISOString().slice(11, 19),
   },
   {
     name: 'httpDate',
     category: 'Dates & Times',
-    description: 'Current UTC date (RFC 1123 HTTP format)',
+    argsHint: '[:±offset]',
+    description: 'UTC date in RFC 1123 HTTP format (optional offset)',
     preview: () => new Date().toUTCString(),
+  },
+  {
+    name: 'base64',
+    category: 'Encoding & Hashing',
+    argsHint: ':<value>',
+    requiresArgs: true,
+    description: 'Standard Base64 encode (supports {{var}} inside value)',
+    preview: () => 'aGVsbG8=',
+  },
+  {
+    name: 'base64Url',
+    category: 'Encoding & Hashing',
+    argsHint: ':<value>',
+    requiresArgs: true,
+    description: 'Unpadded URL-safe Base64 encode',
+    preview: () => 'aGVsbG8',
+  },
+  {
+    name: 'urlEncode',
+    category: 'Encoding & Hashing',
+    argsHint: ':<value>',
+    requiresArgs: true,
+    description: 'URL query-encode value',
+    preview: () => 'hello+world',
+  },
+  {
+    name: 'sha256',
+    category: 'Encoding & Hashing',
+    argsHint: ':<value>',
+    requiresArgs: true,
+    description: 'Lowercase hex SHA-256 digest',
+    preview: () => '64-char hex (runtime)',
+  },
+  {
+    name: 'hmacSha256',
+    category: 'Encoding & Hashing',
+    argsHint: ':<secret>:<msg>',
+    requiresArgs: true,
+    description: 'Lowercase hex HMAC-SHA256 signature',
+    preview: () => '64-char hex (runtime)',
+  },
+  {
+    name: 'lower',
+    category: 'Encoding & Hashing',
+    argsHint: ':<value>',
+    requiresArgs: true,
+    description: 'Convert text to lowercase',
+    preview: () => 'lowercase',
+  },
+  {
+    name: 'upper',
+    category: 'Encoding & Hashing',
+    argsHint: ':<value>',
+    requiresArgs: true,
+    description: 'Convert text to uppercase',
+    preview: () => 'UPPERCASE',
   },
 ];
 
@@ -154,6 +275,8 @@ export function listCompletionCandidates(
       kind: 'helper',
       scopeKind: 'helper',
       name: h.name,
+      argsHint: h.argsHint,
+      requiresArgs: h.requiresArgs,
       scope: 'helper',
       value: h.preview(),
     }));
@@ -196,27 +319,22 @@ export function listCompletionCandidates(
   return out;
 }
 
-export const TOKEN_REGEX = /(\{\{[a-zA-Z0-9_.-]+\}\}|\{\[[a-zA-Z0-9_.-]+\]\})/g;
+export const TOKEN_REGEX = /(\{\{[a-zA-Z0-9_.-]+\}\}|\{\[[a-zA-Z0-9_.-]+(?::[^\]]*)?\]\})/g;
 
-export function resolveTemplateToken(
-  rawToken: string,
+const INNER_VAR_REGEX = /\{\{([a-zA-Z0-9_.-]+)\}\}/g;
+
+function resolveHelperToken(
+  inner: string,
   ctx: ResolveContext,
-  revealSecrets = false,
+  revealSecrets: boolean,
 ): ResolvedToken {
-  if (rawToken.startsWith('{[') && rawToken.endsWith(']}')) {
-    const name = rawToken.slice(2, -2).trim();
-    const helper = RUNTIME_HELPERS.find((h) => h.name === name);
-    if (helper) {
-      return {
-        kind: 'helper',
-        scopeKind: 'helper',
-        name,
-        found: true,
-        value: helper.preview(),
-        scope: 'helper',
-        secret: false,
-      };
-    }
+  const colonIdx = inner.indexOf(':');
+  const hasArgs = colonIdx >= 0;
+  const name = (hasArgs ? inner.slice(0, colonIdx) : inner).trim();
+  const rawArgs = hasArgs ? inner.slice(colonIdx + 1) : '';
+
+  const helper = RUNTIME_HELPERS.find((h) => h.name === name);
+  if (!helper) {
     return {
       kind: 'helper',
       scopeKind: 'unresolved',
@@ -226,6 +344,225 @@ export function resolveTemplateToken(
       scope: 'unresolved',
       secret: false,
     };
+  }
+
+  let argSecret = false;
+  let missingVar: string | null = null;
+  const resolvedArgs = hasArgs
+    ? rawArgs.replace(INNER_VAR_REGEX, (vm) => {
+        const res = resolveTemplateToken(vm, ctx, true);
+        if (!res.found) {
+          missingVar ??= vm;
+          return vm;
+        }
+        if (res.secret) {
+          argSecret = true;
+        }
+        return res.value;
+      })
+    : '';
+
+  if (missingVar) {
+    return {
+      kind: 'helper',
+      scopeKind: 'unresolved',
+      name: inner,
+      found: false,
+      value: `Unresolved variable ${missingVar}`,
+      scope: 'unresolved',
+      secret: false,
+    };
+  }
+
+  const invalid = (reason: string): ResolvedToken => ({
+    kind: 'helper',
+    scopeKind: 'unresolved',
+    name: inner,
+    found: false,
+    value: reason,
+    scope: 'unresolved',
+    secret: false,
+  });
+
+  const valid = (preview: string): ResolvedToken => ({
+    kind: 'helper',
+    scopeKind: 'helper',
+    name: inner,
+    found: true,
+    value: argSecret && !revealSecrets ? '••••••••' : preview,
+    scope: argSecret ? 'helper · secret' : 'helper',
+    secret: argSecret,
+  });
+
+  switch (name) {
+    case 'uuid':
+    case 'ulid':
+    case 'randomBool':
+    case 'randomEmail':
+    case 'tomorrow':
+    case 'yesterday':
+      if (hasArgs) {
+        return invalid(`${name} does not accept arguments`);
+      }
+      return valid(helper.preview());
+
+    case 'nanoid': {
+      if (!hasArgs) {
+        return valid(helper.preview());
+      }
+      const len = Number(resolvedArgs.trim());
+      if (!Number.isInteger(len) || len < 1 || len > 128) {
+        return invalid('nanoid length must be 1–128');
+      }
+      return valid(`${len}-char NanoID (runtime)`);
+    }
+
+    case 'randomHex': {
+      if (!hasArgs) {
+        return valid(helper.preview());
+      }
+      const bytes = Number(resolvedArgs.trim());
+      if (!Number.isInteger(bytes) || bytes < 1 || bytes > 256) {
+        return invalid('randomHex bytes must be 1–256');
+      }
+      return valid(`${bytes * 2}-char hex (runtime)`);
+    }
+
+    case 'randomString': {
+      if (!hasArgs) {
+        return valid(helper.preview());
+      }
+      const len = Number(resolvedArgs.trim());
+      if (!Number.isInteger(len) || len < 1 || len > 256) {
+        return invalid('randomString length must be 1–256');
+      }
+      return valid(`${len}-char alphanum (runtime)`);
+    }
+
+    case 'randomInt': {
+      if (!hasArgs) {
+        return valid(helper.preview());
+      }
+      const parts = resolvedArgs.split(':');
+      if (parts.length === 1) {
+        const max = Number(parts[0].trim());
+        if (!Number.isInteger(max) || max < 0) {
+          return invalid('randomInt max must be >= 0');
+        }
+        return valid(`0–${max} (runtime)`);
+      }
+      if (parts.length === 2) {
+        const min = Number(parts[0].trim());
+        const max = Number(parts[1].trim());
+        if (!Number.isInteger(min) || !Number.isInteger(max) || min > max) {
+          return invalid('randomInt requires integer min <= max');
+        }
+        return valid(`${min}–${max} (runtime)`);
+      }
+      return invalid('randomInt accepts :max or :min:max');
+    }
+
+    case 'randomChoice': {
+      if (!hasArgs) {
+        return invalid('randomChoice requires :a,b,c');
+      }
+      const choices = resolvedArgs
+        .split(',')
+        .map((c) => c.trim())
+        .filter((c) => c !== '');
+      if (choices.length === 0) {
+        return invalid('randomChoice requires at least one value');
+      }
+      return valid(`one of: ${choices.join(', ')}`);
+    }
+
+    case 'timestamp':
+    case 'timestampMs':
+    case 'isoTimestamp':
+    case 'date':
+    case 'time':
+    case 'httpDate': {
+      let offsetMs = 0;
+      if (hasArgs) {
+        const parsed = parseOffsetMs(resolvedArgs);
+        if (parsed === null) {
+          return invalid('Invalid offset (use e.g. +7d, -1h, +30m)');
+        }
+        offsetMs = parsed;
+      }
+      const d = dateWithOffset(offsetMs);
+      if (name === 'timestamp') {
+        return valid(String(Math.floor(d.getTime() / 1000)));
+      }
+      if (name === 'timestampMs') {
+        return valid(String(d.getTime()));
+      }
+      if (name === 'isoTimestamp') {
+        return valid(d.toISOString().replace(/\.\d{3}Z$/, 'Z'));
+      }
+      if (name === 'date') {
+        return valid(d.toISOString().slice(0, 10));
+      }
+      if (name === 'time') {
+        return valid(d.toISOString().slice(11, 19));
+      }
+      return valid(d.toUTCString());
+    }
+
+    case 'base64':
+      if (!hasArgs) {
+        return invalid('base64 requires :<value>');
+      }
+      return valid(utf8ToBase64(resolvedArgs));
+
+    case 'base64Url':
+      if (!hasArgs) {
+        return invalid('base64Url requires :<value>');
+      }
+      return valid(utf8ToBase64(resolvedArgs).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+
+    case 'urlEncode':
+      if (!hasArgs) {
+        return invalid('urlEncode requires :<value>');
+      }
+      return valid(encodeURIComponent(resolvedArgs).replace(/%20/g, '+'));
+
+    case 'sha256':
+      if (!hasArgs) {
+        return invalid('sha256 requires :<value>');
+      }
+      return valid('64-char SHA-256 hex (runtime)');
+
+    case 'hmacSha256':
+      if (!hasArgs || !resolvedArgs.includes(':')) {
+        return invalid('hmacSha256 requires :<secret>:<message>');
+      }
+      return valid('64-char HMAC-SHA256 hex (runtime)');
+
+    case 'lower':
+      if (!hasArgs) {
+        return invalid('lower requires :<value>');
+      }
+      return valid(resolvedArgs.toLowerCase());
+
+    case 'upper':
+      if (!hasArgs) {
+        return invalid('upper requires :<value>');
+      }
+      return valid(resolvedArgs.toUpperCase());
+
+    default:
+      return valid(helper.preview());
+  }
+}
+
+export function resolveTemplateToken(
+  rawToken: string,
+  ctx: ResolveContext,
+  revealSecrets = false,
+): ResolvedToken {
+  if (rawToken.startsWith('{[') && rawToken.endsWith(']}')) {
+    return resolveHelperToken(rawToken.slice(2, -2), ctx, revealSecrets);
   }
 
   const name = rawToken.slice(2, -2).trim();

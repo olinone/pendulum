@@ -208,6 +208,13 @@
   white-space: nowrap;
 }
 
+.completion-args {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-xs);
+  color: var(--st-color-text-tertiary);
+  white-space: nowrap;
+}
+
 .completion-meta {
   display: inline-flex;
   align-items: center;

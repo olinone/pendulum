@@ -122,8 +122,13 @@ function createTokenHighlightExtension(getCtx: () => ResolveContext | null): Ext
       to,
       options: items.map((item) => ({
         label: item.name,
-        detail: item.value ? `${item.scope} · ${item.value}` : item.scope,
-        apply: item.kind === 'helper' ? `{[${item.name}]}` : `{{${item.name}}}`,
+        detail: [item.argsHint, item.scope, item.value].filter(Boolean).join(' · '),
+        apply:
+          item.kind === 'helper'
+            ? item.requiresArgs
+              ? `{[${item.name}:]}`
+              : `{[${item.name}]}`
+            : `{{${item.name}}}`,
       })),
       filter: false,
     };

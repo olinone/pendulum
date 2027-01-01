@@ -146,7 +146,13 @@ export class VarInputComponent {
       return;
     }
     const text = inputEl.value;
-    const token = item.kind === 'helper' ? `{[${item.name}]}` : `{{${item.name}}}`;
+    const isRequiredArgsHelper = item.kind === 'helper' && !!item.requiresArgs;
+    const token =
+      item.kind === 'helper'
+        ? isRequiredArgsHelper
+          ? `{[${item.name}:]}`
+          : `{[${item.name}]}`
+        : `{{${item.name}}}`;
     const closing = item.kind === 'helper' ? ']}' : '}}';
 
     // Avoid duplicating closing braces if already present right after cursor.
@@ -156,7 +162,9 @@ export class VarInputComponent {
     }
 
     const updated = text.slice(0, comp.startIndex) + token + text.slice(end);
-    const nextCursor = comp.startIndex + token.length;
+    const nextCursor = isRequiredArgsHelper
+      ? comp.startIndex + token.length - 2
+      : comp.startIndex + token.length;
 
     this.completion.set(null);
     this.valueChange.emit(updated);

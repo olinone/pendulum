@@ -74,6 +74,43 @@ describe('template-resolver', () => {
       expect(unknown.value).toBe('Unknown helper');
     });
 
+    it('resolves parameterized helpers, validates arguments, and masks secret variable args', () => {
+      const ctx = createContext();
+
+      const randRange = resolveTemplateToken('{[randomInt:1:100]}', ctx);
+      expect(randRange.found).toBe(true);
+      expect(randRange.value).toBe('1–100 (runtime)');
+
+      const hex8 = resolveTemplateToken('{[randomHex:8]}', ctx);
+      expect(hex8.found).toBe(true);
+      expect(hex8.value).toBe('16-char hex (runtime)');
+
+      const datePlus7 = resolveTemplateToken('{[date:+7d]}', ctx);
+      expect(datePlus7.found).toBe(true);
+      expect(datePlus7.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      const b64 = resolveTemplateToken('{[base64:hello:world]}', ctx);
+      expect(b64.found).toBe(true);
+      expect(b64.value).toBe('aGVsbG86d29ybGQ=');
+
+      const b64Secret = resolveTemplateToken('{[base64:{{shared}}:{{token}}]}', ctx);
+      expect(b64Secret.found).toBe(true);
+      expect(b64Secret.secret).toBe(true);
+      expect(b64Secret.value).toBe('••••••••');
+
+      const invalidRange = resolveTemplateToken('{[randomInt:20:10]}', ctx);
+      expect(invalidRange.found).toBe(false);
+      expect(invalidRange.scopeKind).toBe('unresolved');
+
+      const missingArg = resolveTemplateToken('{[base64]}', ctx);
+      expect(missingArg.found).toBe(false);
+      expect(missingArg.scopeKind).toBe('unresolved');
+
+      const missingVarInArg = resolveTemplateToken('{[base64:{{missing}}]}', ctx);
+      expect(missingVarInArg.found).toBe(false);
+      expect(missingVarInArg.value).toContain('{{missing}}');
+    });
+
     it('applies precedence: preset > collection > env > global', () => {
       expect(resolveTemplateToken('{{shared}}', createContext()).scopeKind).toBe('preset');
       expect(resolveTemplateToken('{{shared}}', createContext()).value).toBe('from-preset');
@@ -135,6 +172,8 @@ describe('template-resolver', () => {
         'randomInt',
         'randomBool',
         'randomEmail',
+        'randomString',
+        'randomChoice',
         'timestamp',
         'timestampMs',
         'isoTimestamp',
@@ -143,6 +182,13 @@ describe('template-resolver', () => {
         'yesterday',
         'time',
         'httpDate',
+        'base64',
+        'base64Url',
+        'urlEncode',
+        'sha256',
+        'hmacSha256',
+        'lower',
+        'upper',
       ]);
 
       const filtered = listCompletionCandidates('helper', 'time', ctx);

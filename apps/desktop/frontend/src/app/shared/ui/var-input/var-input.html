@@ -107,6 +107,9 @@
             <span class="completion-main">
               <span [class]="'completion-dot dot-' + item.scopeKind"></span>
               <span class="completion-name">{{ item.name }}</span>
+              @if (item.argsHint) {
+                <span class="completion-args">{{ item.argsHint }}</span>
+              }
             </span>
             <span class="completion-meta">
               <span class="completion-scope">{{ item.scope }}</span>

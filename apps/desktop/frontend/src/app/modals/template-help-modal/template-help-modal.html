@@ -58,6 +58,9 @@
                 <tr>
                   <td class="token-cell">
                     <span class="helper-token">{{ '{[' + h.name + ']}' }}</span>
+                    @if (h.argsHint) {
+                      <span class="st-body-xs desc-cell"> {{ h.argsHint }}</span>
+                    }
                   </td>
                   <td class="st-body-xs desc-cell">{{ h.description }}</td>
                   <td class="preview-cell">{{ h.preview }}</td>

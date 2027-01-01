@@ -7,11 +7,11 @@ import {
   StrataModalFooterComponent,
   StrataModalRef,
 } from 'ngx-strata';
-import { RUNTIME_HELPERS } from '../../shared/utils/template-resolver';
+import { HelperCategory, RUNTIME_HELPERS } from '../../shared/utils/template-resolver';
 
 interface HelperGroupView {
-  category: 'IDs & Random' | 'Dates & Times';
-  items: { name: string; description: string; preview: string }[];
+  category: HelperCategory;
+  items: { name: string; argsHint?: string; description: string; preview: string }[];
 }
 
 interface ScopeInfo {
@@ -56,11 +56,12 @@ export class TemplateHelpModalComponent {
   readonly scopes = SCOPE_INFO;
   readonly copiedHelper = signal('');
   readonly helperGroups: readonly HelperGroupView[] = (
-    ['IDs & Random', 'Dates & Times'] as const
+    ['IDs & Random', 'Dates & Times', 'Encoding & Hashing'] as const
   ).map((category) => ({
     category,
     items: RUNTIME_HELPERS.filter((h) => h.category === category).map((h) => ({
       name: h.name,
+      argsHint: h.argsHint,
       description: h.description,
       preview: h.preview(),
     })),
