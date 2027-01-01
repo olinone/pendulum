@@ -6,8 +6,35 @@ on:
   pull_request:
 
 jobs:
+  changes:
+    name: Detect Code Changes
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          # With `every`, a file counts as "code" only if it matches ALL patterns below
+          # (i.e. it is not a markdown, docs, or issue-template file). `code` is true
+          # when at least one changed file is code, so docs-only changes yield false.
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!.github/ISSUE_TEMPLATE/**'
+
   frontend:
     name: Angular Tests & Build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +72,8 @@ jobs:
 
   go:
     name: Go Tests & Builds (${{ matrix.os }})
-    needs: frontend
+    needs: [changes, frontend]
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -92,3 +120,20 @@ jobs:
         run: |
           go build -o bin/pendulum.exe ./cmd/pendulum
           go build -o bin/pendulum-desktop.exe ./apps/desktop
+
+  ci-passed:
+    name: Continuous integration passed
+    needs: [changes, frontend, go]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify required jobs
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          echo "${NEEDS_JSON}"
+          if echo "${NEEDS_JSON}" | grep -Eq '"result": "(failure|cancelled)"'; then
+            echo "One or more required jobs failed or were cancelled."
+            exit 1
+          fi
+          echo "All required jobs succeeded or were skipped."
