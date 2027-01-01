@@ -39,6 +39,7 @@ func main() {
 
 	ipcServer := broker.NewServer("", keyStore)
 	ipcServer.SetActiveWorkspaceProvider(pendulumService.currentDir)
+	ipcServer.SetPluginManager(pendulumService.PluginManager())
 	go func() {
 		defer diagnostics.Recover("broker-ipc")
 		if err := ipcServer.Start(ctx); err != nil {
@@ -62,6 +63,9 @@ func main() {
 	})
 
 	keyStore.SetOnLock(func() {
+		if pm := pendulumService.PluginManager(); pm != nil {
+			pm.ClearAllCaches()
+		}
 		app.Event.Emit("vault:locked")
 	})
 

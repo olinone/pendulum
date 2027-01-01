@@ -19,12 +19,17 @@ import {
   Settings,
 } from '../../../bindings/github.com/olinone/pendulum/internal/settings/models';
 import { PendulumApi } from '../../core/api/pendulum-api';
+import { PluginStore } from '../../core/state/plugin-store';
 import { UpdateStore } from '../../core/state/update-store';
 import { APP_VERSION } from '../../core/version';
 import { UpdateModalComponent } from '../update-modal/update-modal';
 import { SettingsAboutTabComponent } from './settings-about-tab/settings-about-tab';
 import { SettingsGeneralTabComponent } from './settings-general-tab/settings-general-tab';
 import { ProxyMode, SettingsNetworkTabComponent } from './settings-network-tab/settings-network-tab';
+import {
+  PluginConfigUpdateEvent,
+  SettingsPluginsTabComponent,
+} from './settings-plugins-tab/settings-plugins-tab';
 import { SettingsSecurityTabComponent } from './settings-security-tab/settings-security-tab';
 
 export interface SettingsModalResult {
@@ -32,7 +37,7 @@ export interface SettingsModalResult {
   appReset?: boolean;
 }
 
-export type SettingsTab = 'general' | 'network' | 'security' | 'about';
+export type SettingsTab = 'general' | 'network' | 'security' | 'plugins' | 'about';
 
 @Component({
   selector: 'app-settings-modal',
@@ -46,6 +51,7 @@ export type SettingsTab = 'general' | 'network' | 'security' | 'about';
     SettingsGeneralTabComponent,
     SettingsNetworkTabComponent,
     SettingsSecurityTabComponent,
+    SettingsPluginsTabComponent,
     SettingsAboutTabComponent,
   ],
   templateUrl: './settings-modal.html',
@@ -55,6 +61,7 @@ export class SettingsModalComponent implements OnInit {
   readonly initialTab = input<SettingsTab>('general');
 
   private readonly api = inject(PendulumApi);
+  readonly plugins = inject(PluginStore);
   readonly updates = inject(UpdateStore);
   private readonly modalRef = inject(StrataModalRef);
   private readonly darkmode = inject(DarkmodeService);
@@ -84,11 +91,14 @@ export class SettingsModalComponent implements OnInit {
   readonly cliError = signal('');
   readonly resetBusy = signal(false);
   readonly resetError = signal('');
+  readonly pluginBusyId = signal('');
+  readonly pluginError = signal('');
 
   private lastSaved: Settings | undefined;
 
   async ngOnInit(): Promise<void> {
     this.activeTab.set(this.initialTab());
+    void this.plugins.load();
     try {
       const [cfg, info, cli, diag] = await Promise.all([
         this.api.getSettings(),
@@ -212,6 +222,39 @@ export class SettingsModalComponent implements OnInit {
       size: 'sm',
       variant: 'raised',
     });
+  }
+
+  async onPluginConfigChange(evt: PluginConfigUpdateEvent): Promise<void> {
+    this.pluginError.set('');
+    this.pluginBusyId.set(evt.pluginId);
+    try {
+      await this.plugins.updateConfig(evt.pluginId, evt.enabled, evt.config);
+    } catch (err) {
+      this.pluginError.set(err instanceof Error ? err.message : String(err));
+    } finally {
+      this.pluginBusyId.set('');
+    }
+  }
+
+  async onTestPluginStatus(pluginId: string): Promise<void> {
+    this.pluginError.set('');
+    this.pluginBusyId.set(pluginId);
+    try {
+      await this.plugins.checkStatus(pluginId);
+    } catch (err) {
+      this.pluginError.set(err instanceof Error ? err.message : String(err));
+    } finally {
+      this.pluginBusyId.set('');
+    }
+  }
+
+  async onClearPluginCache(pluginId: string): Promise<void> {
+    this.pluginError.set('');
+    try {
+      await this.plugins.clearCache(pluginId);
+    } catch (err) {
+      this.pluginError.set(err instanceof Error ? err.message : String(err));
+    }
   }
 
   confirmResetApp(): void {

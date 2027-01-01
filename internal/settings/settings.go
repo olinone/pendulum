@@ -19,16 +19,23 @@ type ProxySettings struct {
 	Bypass   string `json:"bypass,omitempty"`   // comma-separated hosts/domains/CIDRs
 }
 
+// PluginConfig holds machine-local enablement and settings for a single plugin.
+type PluginConfig struct {
+	Enabled bool           `json:"enabled"`
+	Config  map[string]any `json:"config,omitempty"`
+}
+
 // Settings holds user-level preferences stored outside Git in the OS config dir.
 type Settings struct {
-	Theme                 string        `json:"theme"`                 // "SYSTEM" | "LIGHT" | "DARK"
-	AutoLockMinutes       int           `json:"autoLockMinutes"`       // 0 = never, default 15
-	HistoryRetentionCap   int           `json:"historyRetentionCap"`   // default 200
-	CurlMaskSecrets       bool          `json:"curlMaskSecrets"`       // default true
-	RedactResponseAndSent bool          `json:"redactResponseAndSent"` // default true
-	GitAutoBranchOnMain   bool          `json:"gitAutoBranchOnMain"`   // default false
-	GitAutoOpenPR         bool          `json:"gitAutoOpenPR"`         // default false
-	Proxy                 ProxySettings `json:"proxy"`
+	Theme                 string                  `json:"theme"`                 // "SYSTEM" | "LIGHT" | "DARK"
+	AutoLockMinutes       int                     `json:"autoLockMinutes"`       // 0 = never, default 15
+	HistoryRetentionCap   int                     `json:"historyRetentionCap"`   // default 200
+	CurlMaskSecrets       bool                    `json:"curlMaskSecrets"`       // default true
+	RedactResponseAndSent bool                    `json:"redactResponseAndSent"` // default true
+	GitAutoBranchOnMain   bool                    `json:"gitAutoBranchOnMain"`   // default false
+	GitAutoOpenPR         bool                    `json:"gitAutoOpenPR"`         // default false
+	Proxy                 ProxySettings           `json:"proxy"`
+	Plugins               map[string]PluginConfig `json:"plugins,omitempty"`
 }
 
 // Default returns the default user settings.

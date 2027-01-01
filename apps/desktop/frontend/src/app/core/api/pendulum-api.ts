@@ -16,6 +16,10 @@ import type { Status as CLIStatus } from '../../../bindings/github.com/olinone/p
 import type { Status as DiagnosticsStatus } from '../../../bindings/github.com/olinone/pendulum/internal/diagnostics/models';
 import type { Entry as HistoryEntry } from '../../../bindings/github.com/olinone/pendulum/internal/history/models';
 import type { ImportResult } from '../../../bindings/github.com/olinone/pendulum/internal/openapi/models';
+import type {
+  PluginInfo,
+  Status as PluginStatus,
+} from '../../../bindings/github.com/olinone/pendulum/internal/plugins/models';
 import type { WorkspaceEntry } from '../../../bindings/github.com/olinone/pendulum/internal/registry/models';
 import type { Response as RunnerResponse } from '../../../bindings/github.com/olinone/pendulum/internal/runner/models';
 import type { Settings } from '../../../bindings/github.com/olinone/pendulum/internal/settings/models';
@@ -98,6 +102,26 @@ export class PendulumApi {
 
   installUpdate(): Promise<void> {
     return PendulumService.InstallUpdate();
+  }
+
+  listPlugins(): Promise<PluginInfo[]> {
+    return PendulumService.ListPlugins();
+  }
+
+  checkPluginStatus(pluginID: string): Promise<PluginStatus> {
+    return PendulumService.CheckPluginStatus(pluginID);
+  }
+
+  updatePluginConfig(
+    pluginID: string,
+    enabled: boolean,
+    config: Record<string, unknown>,
+  ): Promise<PluginInfo[]> {
+    return PendulumService.UpdatePluginConfig(pluginID, enabled, config);
+  }
+
+  clearPluginCache(pluginID: string): Promise<void> {
+    return PendulumService.ClearPluginCache(pluginID);
   }
 
   clearHistory(): Promise<void> {

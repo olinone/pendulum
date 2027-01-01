@@ -28,6 +28,7 @@ import {
   DrawerMode,
   PresetItem,
 } from './core/state/models';
+import { PluginStore } from './core/state/plugin-store';
 import { SettingsStore } from './core/state/settings-store';
 import { UpdateStore } from './core/state/update-store';
 import { WorkspaceStore } from './core/state/workspace-store';
@@ -72,6 +73,7 @@ import { TopNavbarComponent } from './features/top-navbar/top-navbar';
 export class App implements OnInit {
   private readonly api = inject(PendulumApi);
   private readonly settings = inject(SettingsStore);
+  private readonly plugins = inject(PluginStore);
   private readonly updates = inject(UpdateStore);
   private readonly errorHandler = inject(GlobalErrorHandler);
   readonly workspace = inject(WorkspaceStore);
@@ -187,6 +189,7 @@ export class App implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.settings.load();
+    void this.plugins.load();
     await this.workspace.initWorkspaceState();
     void this.errorHandler.checkPreviousCrash();
   }

@@ -1,6 +1,7 @@
 package resolver
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -26,6 +27,7 @@ const (
 	ScopeEnv        Scope = "env"
 	ScopeGlobal     Scope = "global"
 	ScopeHelper     Scope = "helper"
+	ScopeExternal   Scope = "external"
 )
 
 // Value represents a variable value and whether it is tagged as secret.
@@ -52,12 +54,22 @@ type TokenResolution struct {
 	Secret   bool   `json:"secret"`
 }
 
+// ExternalHelperFunc evaluates a helper provided by an external plugin.
+// Returning handled=false indicates the helper name is not owned by any plugin.
+type ExternalHelperFunc func(ctx context.Context, name, rawArgs string) (val string, secret bool, handled bool, err error)
+
+// Options configures optional runtime hooks for ResolveWithOptions.
+type Options struct {
+	ExternalHelper ExternalHelperFunc
+}
+
 // Result holds the resolved string and metadata about every resolved token.
 type Result struct {
 	Output     string
 	Tokens     []TokenResolution
 	Secrets    []string
 	Unresolved []string
+	Errors     []string
 }
 
 var (
@@ -70,10 +82,17 @@ var (
 // Pass 1: {[helper]} evaluated at runtime.
 // Pass 2: {{var}} evaluated using precedence CLI > preset > collection > env > global.
 func Resolve(input string, layers Layers) Result {
+	return ResolveWithOptions(context.Background(), input, layers, Options{})
+}
+
+// ResolveWithOptions performs template resolution with optional external plugin helpers.
+func ResolveWithOptions(ctx context.Context, input string, layers Layers, opts Options) Result {
 	var tokens []TokenResolution
 	var secrets []string
 	var unresolved []string
+	var errs []string
 	var seenUnresolved map[string]struct{}
+	var seenErrors map[string]struct{}
 	addUnresolved := func(tok string) {
 		if seenUnresolved == nil {
 			seenUnresolved = make(map[string]struct{})
@@ -83,6 +102,16 @@ func Resolve(input string, layers Layers) Result {
 		}
 		seenUnresolved[tok] = struct{}{}
 		unresolved = append(unresolved, tok)
+	}
+	addError := func(msg string) {
+		if seenErrors == nil {
+			seenErrors = make(map[string]struct{})
+		}
+		if _, exists := seenErrors[msg]; exists {
+			return
+		}
+		seenErrors[msg] = struct{}{}
+		errs = append(errs, msg)
 	}
 
 	// Pass 1: {[helper]} and {[helper:args]}
@@ -121,6 +150,21 @@ func Resolve(input string, layers Layers) Result {
 		}
 
 		val, ok := evalHelper(name, evalArgs, hasArgs)
+		scope := ScopeHelper
+		isSecret := argSecret
+		if !ok && opts.ExternalHelper != nil {
+			extVal, extSecret, handled, extErr := opts.ExternalHelper(ctx, name, evalArgs)
+			if handled {
+				if extErr != nil {
+					addError(extErr.Error())
+					return match
+				}
+				val = extVal
+				ok = true
+				scope = ScopeExternal
+				isSecret = isSecret || extSecret
+			}
+		}
 		if !ok {
 			addUnresolved(match)
 			return match
@@ -128,10 +172,10 @@ func Resolve(input string, layers Layers) Result {
 		tokens = append(tokens, TokenResolution{
 			Token:    match,
 			Resolved: val,
-			Scope:    ScopeHelper,
-			Secret:   argSecret,
+			Scope:    scope,
+			Secret:   isSecret,
 		})
-		if argSecret && val != "" {
+		if isSecret && val != "" {
 			secrets = append(secrets, val)
 		}
 		return val
@@ -166,6 +210,7 @@ func Resolve(input string, layers Layers) Result {
 		Tokens:     tokens,
 		Secrets:    secrets,
 		Unresolved: unresolved,
+		Errors:     errs,
 	}
 }
 

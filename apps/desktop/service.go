@@ -24,6 +24,7 @@ import (
 	"github.com/olinone/pendulum/internal/diagnostics"
 	"github.com/olinone/pendulum/internal/history"
 	"github.com/olinone/pendulum/internal/openapi"
+	"github.com/olinone/pendulum/internal/plugins"
 	"github.com/olinone/pendulum/internal/registry"
 	"github.com/olinone/pendulum/internal/runner"
 	"github.com/olinone/pendulum/internal/settings"
@@ -72,6 +73,7 @@ type PendulumService struct {
 	keyStore      *vault.KeyStore
 	workspacePath string
 	diagMgr       *diagnostics.Manager
+	pluginMgr     *plugins.Manager
 
 	reqMu     sync.Mutex
 	reqCancel context.CancelFunc
@@ -108,10 +110,20 @@ func NewPendulumService(ks *vault.KeyStore) *PendulumService {
 			}
 		}
 	}
+	pm := plugins.NewDefaultManager()
+	if cfg, err := settings.Load(); err == nil {
+		pm.ApplySettings(cfg.Plugins)
+	}
 	return &PendulumService{
 		keyStore:      ks,
 		workspacePath: dir,
+		pluginMgr:     pm,
 	}
+}
+
+// PluginManager returns the shared plugin manager instance.
+func (s *PendulumService) PluginManager() *plugins.Manager {
+	return s.pluginMgr
 }
 
 func (s *PendulumService) currentDir() string {
@@ -313,6 +325,10 @@ func (s *PendulumService) DeleteWorkspace(path string) (WorkspaceStatus, error) 
 func (s *PendulumService) ResetApp() error {
 	s.keyStore.Lock()
 	s.keyStore.SetAutoLockTimeout(time.Duration(settings.Default().AutoLockMinutes) * time.Minute)
+	if s.pluginMgr != nil {
+		s.pluginMgr.ApplySettings(nil)
+		s.pluginMgr.ClearAllCaches()
+	}
 	if cfgDir, err := settings.ConfigDir(); err == nil && cfgDir != "" {
 		for _, name := range []string{settings.SettingsFile, registry.RegistryFile, registry.StateFile, "history"} {
 			if err := os.RemoveAll(filepath.Join(cfgDir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -353,6 +369,9 @@ func (s *PendulumService) LoadWorkspace() (*vault.WorkspaceSnapshot, error) {
 
 func (s *PendulumService) Lock() {
 	s.keyStore.Lock()
+	if s.pluginMgr != nil {
+		s.pluginMgr.ClearAllCaches()
+	}
 }
 
 func (s *PendulumService) ListWorkspaces() ([]registry.WorkspaceEntry, error) {
@@ -498,6 +517,7 @@ func (s *PendulumService) ExecuteRequest(
 		HistoryRetentionCap: cfg.HistoryRetentionCap,
 		KeyStore:            s.keyStore,
 		Proxy:               cfg.Proxy,
+		PluginManager:       s.pluginMgr,
 	})
 }
 
@@ -515,12 +535,69 @@ func (s *PendulumService) GetSettings() (settings.Settings, error) {
 }
 
 func (s *PendulumService) SaveSettings(cfg settings.Settings) (settings.Settings, error) {
+	// Preserve plugin configs if the caller omitted the map.
+	if cfg.Plugins == nil {
+		if existing, err := settings.Load(); err == nil && existing.Plugins != nil {
+			cfg.Plugins = existing.Plugins
+		}
+	}
 	saved, err := settings.Save(cfg)
 	if err != nil {
 		return saved, err
 	}
 	s.keyStore.SetAutoLockTimeout(time.Duration(saved.AutoLockMinutes) * time.Minute)
+	if s.pluginMgr != nil {
+		s.pluginMgr.ApplySettings(saved.Plugins)
+	}
 	return saved, nil
+}
+
+func (s *PendulumService) ListPlugins(ctx context.Context) []plugins.PluginInfo {
+	if s.pluginMgr == nil {
+		return []plugins.PluginInfo{}
+	}
+	return s.pluginMgr.List(ctx)
+}
+
+func (s *PendulumService) CheckPluginStatus(ctx context.Context, pluginID string) (plugins.Status, error) {
+	if s.pluginMgr == nil {
+		return plugins.Status{}, errors.New("plugin manager unavailable")
+	}
+	return s.pluginMgr.CheckStatus(ctx, pluginID)
+}
+
+func (s *PendulumService) UpdatePluginConfig(
+	ctx context.Context,
+	pluginID string,
+	enabled bool,
+	config map[string]any,
+) ([]plugins.PluginInfo, error) {
+	cfg, err := settings.Load()
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Plugins == nil {
+		cfg.Plugins = make(map[string]settings.PluginConfig)
+	}
+	cfg.Plugins[pluginID] = settings.PluginConfig{
+		Enabled: enabled,
+		Config:  config,
+	}
+	saved, err := settings.Save(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if s.pluginMgr != nil {
+		s.pluginMgr.ApplySettings(saved.Plugins)
+		return s.pluginMgr.List(ctx), nil
+	}
+	return []plugins.PluginInfo{}, nil
+}
+
+func (s *PendulumService) ClearPluginCache(pluginID string) {
+	if s.pluginMgr != nil {
+		s.pluginMgr.ClearCache(pluginID)
+	}
 }
 
 // ChangeMasterPassword rotates the master password for the active workspace

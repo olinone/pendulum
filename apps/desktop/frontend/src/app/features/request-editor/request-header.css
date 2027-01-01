@@ -173,6 +173,10 @@
   background-color: #22c55e;
 }
 
+.dot-external {
+  background-color: #a855f7;
+}
+
 .dot-unresolved {
   background-color: #ef4444;
 }

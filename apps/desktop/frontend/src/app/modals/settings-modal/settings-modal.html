@@ -17,6 +17,11 @@
         (selectionChanged)="activeTab.set('security')"
       ></st-tab-item>
       <st-tab-item
+        text="Plugins"
+        [selected]="activeTab() === 'plugins'"
+        (selectionChanged)="activeTab.set('plugins')"
+      ></st-tab-item>
+      <st-tab-item
         text="About"
         [selected]="activeTab() === 'about'"
         (selectionChanged)="activeTab.set('about')"
@@ -69,6 +74,16 @@
           (gitAutoBranchOnMainChange)="gitAutoBranchOnMain.set($event); persistSettings()"
           (gitAutoOpenPRChange)="gitAutoOpenPR.set($event); persistSettings()"
         ></app-settings-security-tab>
+      }
+      @case ('plugins') {
+        <app-settings-plugins-tab
+          [plugins]="plugins.plugins()"
+          [busyPluginId]="pluginBusyId()"
+          [error]="pluginError()"
+          (pluginConfigChange)="onPluginConfigChange($event)"
+          (testPluginStatus)="onTestPluginStatus($event)"
+          (clearPluginCache)="onClearPluginCache($event)"
+        ></app-settings-plugins-tab>
       }
       @case ('about') {
         <app-settings-about-tab

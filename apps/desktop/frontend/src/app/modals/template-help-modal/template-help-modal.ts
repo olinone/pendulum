@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   StrataButtonDirective,
   StrataDividerComponent,
@@ -7,11 +7,18 @@ import {
   StrataModalFooterComponent,
   StrataModalRef,
 } from 'ngx-strata';
+import { PluginStore } from '../../core/state/plugin-store';
 import { HelperCategory, RUNTIME_HELPERS } from '../../shared/utils/template-resolver';
 
 interface HelperGroupView {
-  category: HelperCategory;
-  items: { name: string; argsHint?: string; description: string; preview: string }[];
+  category: HelperCategory | 'Plugin Helpers';
+  items: {
+    name: string;
+    argsHint?: string;
+    description: string;
+    preview: string;
+    external?: boolean;
+  }[];
 }
 
 interface ScopeInfo {
@@ -30,6 +37,11 @@ const SCOPE_INFO: readonly ScopeInfo[] = [
   { label: 'Env', dotClass: 'dot-env', description: 'Active environment variables' },
   { label: 'Global', dotClass: 'dot-global', description: 'Workspace-wide fallback variables' },
   { label: 'Helper', dotClass: 'dot-helper', description: 'Generated dynamically on send' },
+  {
+    label: 'External Plugin',
+    dotClass: 'dot-external',
+    description: 'Fetched on send by an enabled plugin (e.g. 1Password)',
+  },
   {
     label: 'Unresolved',
     dotClass: 'dot-unresolved',
@@ -52,20 +64,37 @@ const SCOPE_INFO: readonly ScopeInfo[] = [
 })
 export class TemplateHelpModalComponent {
   private readonly modalRef = inject(StrataModalRef);
+  private readonly plugins = inject(PluginStore);
 
   readonly scopes = SCOPE_INFO;
   readonly copiedHelper = signal('');
-  readonly helperGroups: readonly HelperGroupView[] = (
-    ['IDs & Random', 'Dates & Times', 'Encoding & Hashing'] as const
-  ).map((category) => ({
-    category,
-    items: RUNTIME_HELPERS.filter((h) => h.category === category).map((h) => ({
-      name: h.name,
-      argsHint: h.argsHint,
-      description: h.description,
-      preview: h.preview(),
-    })),
-  }));
+  readonly helperGroups = computed<readonly HelperGroupView[]>(() => {
+    const groups: HelperGroupView[] = (
+      ['IDs & Random', 'Dates & Times', 'Encoding & Hashing'] as const
+    ).map((category) => ({
+      category,
+      items: RUNTIME_HELPERS.filter((h) => h.category === category).map((h) => ({
+        name: h.name,
+        argsHint: h.argsHint,
+        description: h.description,
+        preview: h.preview(),
+      })),
+    }));
+    const ext = this.plugins.enabledExternalHelpers();
+    if (ext.length > 0) {
+      groups.push({
+        category: 'Plugin Helpers',
+        items: ext.map((h) => ({
+          name: h.name,
+          argsHint: h.argsHint,
+          description: h.description,
+          preview: `${h.pluginName} (external${h.secret ? ' · secret' : ''})`,
+          external: h.external,
+        })),
+      });
+    }
+    return groups;
+  });
 
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
 

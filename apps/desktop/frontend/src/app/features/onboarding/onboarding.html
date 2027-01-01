@@ -17,6 +17,9 @@
           @if (showCliStep()) {
             <st-step label="CLI (Optional)"></st-step>
           }
+          @if (showPluginsStep()) {
+            <st-step label="Plugins (Optional)"></st-step>
+          }
         </st-stepper>
       </div>
 
@@ -226,7 +229,7 @@
                     [fullWidth]="true"
                     type="button"
                     [disabled]="cliBusy()"
-                    (click)="completeOnboarding()"
+                    (click)="continueFromCli()"
                   >
                     Skip for now
                   </button>
@@ -237,11 +240,72 @@
                     size="md"
                     [fullWidth]="true"
                     type="button"
-                    (click)="completeOnboarding()"
+                    (click)="continueFromCli()"
                   >
-                    Continue to Pendulum
+                    {{ showPluginsStep() ? 'Continue' : 'Continue to Pendulum' }}
                   </button>
                 }
+              </div>
+            </st-card>
+          </div>
+        }
+
+        @case ('plugins') {
+          <div class="setup-wrap">
+            <st-card class="setup-card" variant="flat" [padding]="true">
+              <div class="setup-card-body">
+                <div class="setup-heading">
+                  <h1 class="setup-title">Enable Built-in Plugins</h1>
+                  <p class="st-body-s setup-subtitle">
+                    Connect external tools detected on your machine. You can change these anytime in
+                    Settings → Plugins.
+                  </p>
+                </div>
+
+                @if (pluginError()) {
+                  <p class="st-body-xs error-text">{{ pluginError() }}</p>
+                }
+
+                <div class="onboarding-plugin-list">
+                  @for (plugin of builtinPlugins(); track plugin.manifest.id) {
+                    <div class="onboarding-plugin-row">
+                      <div class="onboarding-plugin-info">
+                        <div class="onboarding-plugin-title">
+                          <span class="onboarding-plugin-name">{{ plugin.manifest.name }}</span>
+                          @if (plugin.status.available) {
+                            <st-tag size="sm" stTheme="brand">Recommended</st-tag>
+                          }
+                        </div>
+                        <span class="st-body-xs onboarding-plugin-status" [class.is-available]="plugin.status.available">
+                          <span class="onboarding-status-dot" aria-hidden="true"></span>
+                          <span>
+                            {{
+                              plugin.status.available
+                                ? (plugin.status.message || 'Detected') + ' detected'
+                                : plugin.status.message || 'Not detected on this machine'
+                            }}
+                          </span>
+                        </span>
+                      </div>
+                      <st-toggle
+                        [checked]="plugin.enabled"
+                        [disabled]="pluginBusyId() === plugin.manifest.id"
+                        (checkedChange)="togglePlugin(plugin, $event)"
+                      ></st-toggle>
+                    </div>
+                  }
+                </div>
+
+                <button
+                  stButton
+                  [variant]="anyPluginEnabled() ? 'primary' : 'outline'"
+                  size="md"
+                  [fullWidth]="true"
+                  type="button"
+                  (click)="completeOnboarding()"
+                >
+                  {{ anyPluginEnabled() ? 'Continue to Pendulum' : 'Skip for now' }}
+                </button>
               </div>
             </st-card>
           </div>

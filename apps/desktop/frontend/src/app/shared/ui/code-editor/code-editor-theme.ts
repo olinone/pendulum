@@ -271,36 +271,26 @@ export const strataEditorTheme = EditorView.theme({
     opacity: '1',
     zIndex: '1',
   },
-  '.cm-scope-preset, .cm-scope-preset *': {
-    color: '#eab308 !important',
-    backgroundColor: 'color-mix(in srgb, #eab308 16%, transparent)',
-    borderRadius: 'var(--st-border-radius-xs)',
-  },
-  '.cm-scope-collection, .cm-scope-collection *': {
-    color: '#06b6d4 !important',
-    backgroundColor: 'color-mix(in srgb, #06b6d4 16%, transparent)',
-    borderRadius: 'var(--st-border-radius-xs)',
-  },
-  '.cm-scope-env, .cm-scope-env *': {
-    color: '#3b82f6 !important',
-    backgroundColor: 'color-mix(in srgb, #3b82f6 16%, transparent)',
-    borderRadius: 'var(--st-border-radius-xs)',
-  },
-  '.cm-scope-global, .cm-scope-global *': {
-    color: '#ec4899 !important',
-    backgroundColor: 'color-mix(in srgb, #ec4899 16%, transparent)',
-    borderRadius: 'var(--st-border-radius-xs)',
-  },
-  '.cm-scope-helper, .cm-scope-helper *': {
-    color: '#22c55e !important',
-    backgroundColor: 'color-mix(in srgb, #22c55e 16%, transparent)',
-    borderRadius: 'var(--st-border-radius-xs)',
-  },
-  '.cm-scope-unresolved, .cm-scope-unresolved *': {
-    color: '#ef4444 !important',
-    backgroundColor: 'color-mix(in srgb, #ef4444 16%, transparent)',
-    borderRadius: 'var(--st-border-radius-xs)',
-  },
+  ...Object.fromEntries(
+    (
+      [
+        ['preset', '#eab308'],
+        ['collection', '#06b6d4'],
+        ['env', '#3b82f6'],
+        ['global', '#ec4899'],
+        ['helper', '#22c55e'],
+        ['external', '#a855f7'],
+        ['unresolved', '#ef4444'],
+      ] as const
+    ).map(([name, color]) => [
+      `.cm-scope-${name}, .cm-scope-${name} *`,
+      {
+        color: `${color} !important`,
+        backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
+        borderRadius: 'var(--st-border-radius-xs)',
+      },
+    ]),
+  ),
   '.cm-tooltip': {
     backgroundColor: 'var(--st-color-bg-inverse)',
     color: 'var(--st-color-text-inverse)',
