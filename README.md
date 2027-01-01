@@ -34,10 +34,15 @@
   separate JSON files so you aren't committing clutter. Pull, switch branches,
   selectively commit with a built-in diff viewer, and open PRs from the app.
   Secrets are encrypted per file so they can safely live in Git.
-- **Reusable presets:** Stop manually changing values like `userId` every time
-  you test a different account or scenario. Switch between variable presets and
-  environment overrides without breaking your setup, with `{{var}}` templates
-  and runtime helpers (UUIDs, timestamps, random values).
+- **Reusable presets & helpers:** Stop manually changing values like `userId`
+  every time you test a different account or scenario. Switch between variable
+  presets and environment overrides without breaking your setup, with `{{var}}`
+  templates and parameterized runtime helpers (UUIDs, ranges, date offsets,
+  Base64/URL encoding, SHA-256/HMAC).
+- **Plugins & 1Password integration:** Enable built-in plugins like
+  **1Password** (`{[op:Vault/Item/field]}`) to fetch secrets on demand via the
+  `op` CLI—cached in memory with configurable TTL, wiped automatically on lock,
+  and redacted across history, logs, and cURL exports.
 - **Companion CLI:** Run saved requests, apply presets or overrides, and get
   `--json` or `--response-only` output (with secrets redacted) from the
   terminal. Useful for CI, shell scripts, and AI agents.
@@ -105,9 +110,10 @@ edits.
 ### Local-Only & Auto-Lock
 
 Share the master password out of band to decrypt secrets. Request history stays
-local in your OS config directory. Idle auto-lock wipes the in-memory key, and
-the CLI talks only to the unlocked desktop app over local IPC (`0600` Unix
-socket on macOS/Linux; current-user named pipe on Windows).
+local in your OS config directory. Idle auto-lock wipes the in-memory vault key
+and any cached plugin secrets, and the CLI talks only to the unlocked desktop
+app over local IPC (`0600` Unix socket on macOS/Linux; current-user named pipe
+on Windows).
 
 ## Companion CLI
 
