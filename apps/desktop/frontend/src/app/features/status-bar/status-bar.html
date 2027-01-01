@@ -35,8 +35,10 @@
         [attr.title]="'Pendulum ' + ver + ' is available — click to update'"
         (click)="openUpdate.emit()"
       >
-        <span class="update-dot" aria-hidden="true"></span>
-        <span class="update-label">Update {{ ver }}</span>
+        <span class="update-indicator-content">
+          <span class="update-dot" aria-hidden="true"></span>
+          <span class="update-label">Update {{ ver }}</span>
+        </span>
       </button>
     }
     <button

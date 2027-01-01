@@ -38,6 +38,12 @@
   color: var(--st-color-accent-text);
 }
 
+.update-indicator-content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-1);
+}
+
 .update-dot {
   width: 6px;
   height: 6px;
