@@ -94,7 +94,7 @@
         [style.top.px]="comp.topPx"
         [style.min-width.px]="comp.minWidthPx"
       >
-        @for (item of completionItems(); track item.name; let i = $index) {
+        @for (item of completionItems(); track item.id; let i = $index) {
           <button
             type="button"
             role="option"
@@ -107,6 +107,9 @@
             <span class="completion-main">
               <span [class]="'completion-dot dot-' + item.scopeKind"></span>
               <span class="completion-name">{{ item.name }}</span>
+              @if (item.argsHint) {
+                <span class="completion-args">{{ item.argsHint }}</span>
+              }
             </span>
             <span class="completion-meta">
               <span class="completion-scope">{{ item.scope }}</span>

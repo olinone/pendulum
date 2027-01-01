@@ -74,6 +74,43 @@ describe('template-resolver', () => {
       expect(unknown.value).toBe('Unknown helper');
     });
 
+    it('resolves parameterized helpers, validates arguments, and masks secret variable args', () => {
+      const ctx = createContext();
+
+      const randRange = resolveTemplateToken('{[randomInt:1:100]}', ctx);
+      expect(randRange.found).toBe(true);
+      expect(randRange.value).toBe('1–100 (runtime)');
+
+      const hex8 = resolveTemplateToken('{[randomHex:8]}', ctx);
+      expect(hex8.found).toBe(true);
+      expect(hex8.value).toBe('16-char hex (runtime)');
+
+      const datePlus7 = resolveTemplateToken('{[date:+7d]}', ctx);
+      expect(datePlus7.found).toBe(true);
+      expect(datePlus7.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      const b64 = resolveTemplateToken('{[base64:hello:world]}', ctx);
+      expect(b64.found).toBe(true);
+      expect(b64.value).toBe('aGVsbG86d29ybGQ=');
+
+      const b64Secret = resolveTemplateToken('{[base64:{{shared}}:{{token}}]}', ctx);
+      expect(b64Secret.found).toBe(true);
+      expect(b64Secret.secret).toBe(true);
+      expect(b64Secret.value).toBe('••••••••');
+
+      const invalidRange = resolveTemplateToken('{[randomInt:20:10]}', ctx);
+      expect(invalidRange.found).toBe(false);
+      expect(invalidRange.scopeKind).toBe('unresolved');
+
+      const missingArg = resolveTemplateToken('{[base64]}', ctx);
+      expect(missingArg.found).toBe(false);
+      expect(missingArg.scopeKind).toBe('unresolved');
+
+      const missingVarInArg = resolveTemplateToken('{[base64:{{missing}}]}', ctx);
+      expect(missingVarInArg.found).toBe(false);
+      expect(missingVarInArg.value).toContain('{{missing}}');
+    });
+
     it('applies precedence: preset > collection > env > global', () => {
       expect(resolveTemplateToken('{{shared}}', createContext()).scopeKind).toBe('preset');
       expect(resolveTemplateToken('{{shared}}', createContext()).value).toBe('from-preset');
@@ -124,10 +161,11 @@ describe('template-resolver', () => {
   });
 
   describe('listCompletionCandidates', () => {
-    it('filters helper candidates by query', () => {
+    it('filters helper candidates by query and offers argumentless + argument variants', () => {
       const ctx = createContext();
       const all = listCompletionCandidates('helper', '', ctx);
-      expect(all.map((c) => c.name)).toEqual([
+      const uniqueNames = Array.from(new Set(all.map((c) => c.name)));
+      expect(uniqueNames).toEqual([
         'uuid',
         'ulid',
         'nanoid',
@@ -135,6 +173,8 @@ describe('template-resolver', () => {
         'randomInt',
         'randomBool',
         'randomEmail',
+        'randomString',
+        'randomChoice',
         'timestamp',
         'timestampMs',
         'isoTimestamp',
@@ -143,10 +183,36 @@ describe('template-resolver', () => {
         'yesterday',
         'time',
         'httpDate',
+        'base64',
+        'base64Url',
+        'urlEncode',
+        'sha256',
+        'hmacSha256',
+        'lower',
+        'upper',
       ]);
 
+      // Optional-arg helpers offer both argumentless and argument variants
+      const randIntVariants = listCompletionCandidates('helper', 'randomInt', ctx);
+      expect(randIntVariants).toHaveLength(2);
+      expect(randIntVariants[0]).toMatchObject({ name: 'randomInt', insertWithArgs: false });
+      expect(randIntVariants[1]).toMatchObject({
+        name: 'randomInt',
+        argsHint: ':min:max',
+        insertWithArgs: true,
+      });
+
+      // Required-arg helpers offer only the argument variant
+      const base64Variants = listCompletionCandidates('helper', 'base64Url', ctx);
+      expect(base64Variants).toHaveLength(1);
+      expect(base64Variants[0]).toMatchObject({
+        name: 'base64Url',
+        argsHint: ':<value>',
+        insertWithArgs: true,
+      });
+
       const filtered = listCompletionCandidates('helper', 'time', ctx);
-      expect(filtered.map((c) => c.name)).toEqual([
+      expect(Array.from(new Set(filtered.map((c) => c.name)))).toEqual([
         'timestamp',
         'timestampMs',
         'isoTimestamp',

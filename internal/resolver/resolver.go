@@ -1,11 +1,15 @@
 package resolver
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"math/big"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -57,8 +61,9 @@ type Result struct {
 }
 
 var (
-	helperPattern = regexp.MustCompile(`\{\[([a-zA-Z0-9_.-]+)\]\}`)
+	helperPattern = regexp.MustCompile(`\{\[([a-zA-Z0-9_.-]+)(?::([^\]]*))?\]\}`)
 	varPattern    = regexp.MustCompile(`\{\{([a-zA-Z0-9_.-]+)\}\}`)
+	offsetPattern = regexp.MustCompile(`^([+-]?)(\d+)([smhdw])$`)
 )
 
 // Resolve performs two-pass template resolution:
@@ -80,14 +85,42 @@ func Resolve(input string, layers Layers) Result {
 		unresolved = append(unresolved, tok)
 	}
 
-	// Pass 1: {[helper]}
+	// Pass 1: {[helper]} and {[helper:args]}
 	afterHelpers := helperPattern.ReplaceAllStringFunc(input, func(match string) string {
-		sub := helperPattern.FindStringSubmatch(match)
-		if len(sub) < 2 {
+		inner := match[2 : len(match)-2]
+		name, rawArgs, hasArgs := strings.Cut(inner, ":")
+		name = strings.TrimSpace(name)
+
+		argSecret := false
+		argUnresolved := false
+		evalArgs := rawArgs
+		if hasArgs && strings.Contains(rawArgs, "{{") {
+			evalArgs = varPattern.ReplaceAllStringFunc(rawArgs, func(vm string) string {
+				sub := varPattern.FindStringSubmatch(vm)
+				if len(sub) < 2 {
+					return vm
+				}
+				key := strings.TrimSpace(sub[1])
+				v, _, ok := lookup(key, layers)
+				if !ok {
+					addUnresolved(vm)
+					argUnresolved = true
+					return vm
+				}
+				if v.Secret {
+					argSecret = true
+					if v.Raw != "" {
+						secrets = append(secrets, v.Raw)
+					}
+				}
+				return v.Raw
+			})
+		}
+		if argUnresolved {
 			return match
 		}
-		name := strings.TrimSpace(sub[1])
-		val, ok := evalHelper(name)
+
+		val, ok := evalHelper(name, evalArgs, hasArgs)
 		if !ok {
 			addUnresolved(match)
 			return match
@@ -96,7 +129,11 @@ func Resolve(input string, layers Layers) Result {
 			Token:    match,
 			Resolved: val,
 			Scope:    ScopeHelper,
+			Secret:   argSecret,
 		})
+		if argSecret && val != "" {
+			secrets = append(secrets, val)
+		}
 		return val
 	})
 
@@ -154,41 +191,229 @@ func lookup(key string, l Layers) (Value, Scope, bool) {
 	return Value{}, "", false
 }
 
-func evalHelper(name string) (string, bool) {
+func evalHelper(name, rawArgs string, hasArgs bool) (string, bool) {
 	switch name {
 	case "uuid":
+		if hasArgs {
+			return "", false
+		}
 		return newUUIDv4(), true
 	case "ulid":
+		if hasArgs {
+			return "", false
+		}
 		return newULID(), true
 	case "nanoid":
-		return newNanoID(), true
+		length := 21
+		if hasArgs {
+			n, err := strconv.Atoi(strings.TrimSpace(rawArgs))
+			if err != nil || n < 1 || n > 128 {
+				return "", false
+			}
+			length = n
+		}
+		return newNanoID(length), true
 	case "randomHex":
-		return newRandomHex(16), true
+		numBytes := 16
+		if hasArgs {
+			n, err := strconv.Atoi(strings.TrimSpace(rawArgs))
+			if err != nil || n < 1 || n > 256 {
+				return "", false
+			}
+			numBytes = n
+		}
+		return newRandomHex(numBytes), true
 	case "randomInt":
-		return newRandomInt(1_000_000), true
+		if !hasArgs {
+			return newRandomIntRange(0, 999_999), true
+		}
+		parts := strings.Split(rawArgs, ":")
+		if len(parts) == 1 {
+			maxVal, err := strconv.ParseInt(strings.TrimSpace(parts[0]), 10, 64)
+			if err != nil || maxVal < 0 {
+				return "", false
+			}
+			return newRandomIntRange(0, maxVal), true
+		}
+		if len(parts) == 2 {
+			minVal, err1 := strconv.ParseInt(strings.TrimSpace(parts[0]), 10, 64)
+			maxVal, err2 := strconv.ParseInt(strings.TrimSpace(parts[1]), 10, 64)
+			if err1 != nil || err2 != nil || minVal > maxVal {
+				return "", false
+			}
+			return newRandomIntRange(minVal, maxVal), true
+		}
+		return "", false
 	case "randomBool":
+		if hasArgs {
+			return "", false
+		}
 		return newRandomBool(), true
 	case "randomEmail":
+		if hasArgs {
+			return "", false
+		}
 		return "test-" + newRandomHex(4) + "@example.com", true
+	case "randomString":
+		length := 16
+		if hasArgs {
+			n, err := strconv.Atoi(strings.TrimSpace(rawArgs))
+			if err != nil || n < 1 || n > 256 {
+				return "", false
+			}
+			length = n
+		}
+		return newRandomString(length), true
+	case "randomChoice":
+		if !hasArgs {
+			return "", false
+		}
+		items := strings.Split(rawArgs, ",")
+		choices := make([]string, 0, len(items))
+		for _, item := range items {
+			trimmed := strings.TrimSpace(item)
+			if trimmed != "" {
+				choices = append(choices, trimmed)
+			}
+		}
+		if len(choices) == 0 {
+			return "", false
+		}
+		return newRandomChoice(choices), true
 	case "timestamp":
-		return strconv.FormatInt(time.Now().Unix(), 10), true
+		t, ok := timeWithOffset(rawArgs, hasArgs)
+		if !ok {
+			return "", false
+		}
+		return strconv.FormatInt(t.Unix(), 10), true
 	case "timestampMs":
-		return strconv.FormatInt(time.Now().UnixMilli(), 10), true
+		t, ok := timeWithOffset(rawArgs, hasArgs)
+		if !ok {
+			return "", false
+		}
+		return strconv.FormatInt(t.UnixMilli(), 10), true
 	case "isoTimestamp":
-		return time.Now().UTC().Format(time.RFC3339), true
+		t, ok := timeWithOffset(rawArgs, hasArgs)
+		if !ok {
+			return "", false
+		}
+		return t.Format(time.RFC3339), true
 	case "date":
-		return time.Now().UTC().Format("2006-01-02"), true
+		t, ok := timeWithOffset(rawArgs, hasArgs)
+		if !ok {
+			return "", false
+		}
+		return t.Format("2006-01-02"), true
 	case "tomorrow":
+		if hasArgs {
+			return "", false
+		}
 		return time.Now().UTC().AddDate(0, 0, 1).Format("2006-01-02"), true
 	case "yesterday":
+		if hasArgs {
+			return "", false
+		}
 		return time.Now().UTC().AddDate(0, 0, -1).Format("2006-01-02"), true
 	case "time":
-		return time.Now().UTC().Format("15:04:05"), true
+		t, ok := timeWithOffset(rawArgs, hasArgs)
+		if !ok {
+			return "", false
+		}
+		return t.Format("15:04:05"), true
 	case "httpDate":
-		return time.Now().UTC().Format(http.TimeFormat), true
+		t, ok := timeWithOffset(rawArgs, hasArgs)
+		if !ok {
+			return "", false
+		}
+		return t.Format(http.TimeFormat), true
+	case "base64":
+		if !hasArgs {
+			return "", false
+		}
+		return base64.StdEncoding.EncodeToString([]byte(rawArgs)), true
+	case "base64Url":
+		if !hasArgs {
+			return "", false
+		}
+		return base64.RawURLEncoding.EncodeToString([]byte(rawArgs)), true
+	case "urlEncode":
+		if !hasArgs {
+			return "", false
+		}
+		return url.QueryEscape(rawArgs), true
+	case "sha256":
+		if !hasArgs {
+			return "", false
+		}
+		sum := sha256.Sum256([]byte(rawArgs))
+		return hex.EncodeToString(sum[:]), true
+	case "hmacSha256":
+		if !hasArgs {
+			return "", false
+		}
+		secret, msg, ok := strings.Cut(rawArgs, ":")
+		if !ok {
+			return "", false
+		}
+		mac := hmac.New(sha256.New, []byte(secret))
+		mac.Write([]byte(msg))
+		return hex.EncodeToString(mac.Sum(nil)), true
+	case "lower":
+		if !hasArgs {
+			return "", false
+		}
+		return strings.ToLower(rawArgs), true
+	case "upper":
+		if !hasArgs {
+			return "", false
+		}
+		return strings.ToUpper(rawArgs), true
 	default:
 		return "", false
 	}
+}
+
+func timeWithOffset(rawArgs string, hasArgs bool) (time.Time, bool) {
+	now := time.Now().UTC()
+	if !hasArgs {
+		return now, true
+	}
+	d, ok := parseOffset(strings.TrimSpace(rawArgs))
+	if !ok {
+		return time.Time{}, false
+	}
+	return now.Add(d), true
+}
+
+func parseOffset(s string) (time.Duration, bool) {
+	m := offsetPattern.FindStringSubmatch(s)
+	if m == nil {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(m[2], 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	var unit time.Duration
+	switch m[3] {
+	case "s":
+		unit = time.Second
+	case "m":
+		unit = time.Minute
+	case "h":
+		unit = time.Hour
+	case "d":
+		unit = 24 * time.Hour
+	case "w":
+		unit = 7 * 24 * time.Hour
+	default:
+		return 0, false
+	}
+	d := time.Duration(n) * unit
+	if m[1] == "-" {
+		d = -d
+	}
+	return d, true
 }
 
 func newUUIDv4() string {
@@ -227,15 +452,40 @@ func newULID() string {
 	return string(out[:])
 }
 
-const nanoidAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-"
+const (
+	nanoidAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-"
+	alnumAlphabet  = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+)
 
-func newNanoID() string {
-	var b [21]byte
-	_, _ = rand.Read(b[:])
+func newNanoID(length int) string {
+	b := make([]byte, length)
+	_, _ = rand.Read(b)
 	for i := range b {
 		b[i] = nanoidAlphabet[b[i]&63]
 	}
-	return string(b[:])
+	return string(b)
+}
+
+func newRandomString(length int) string {
+	out := make([]byte, length)
+	max := big.NewInt(int64(len(alnumAlphabet)))
+	for i := range out {
+		n, err := rand.Int(rand.Reader, max)
+		if err != nil {
+			out[i] = alnumAlphabet[0]
+			continue
+		}
+		out[i] = alnumAlphabet[n.Int64()]
+	}
+	return string(out)
+}
+
+func newRandomChoice(choices []string) string {
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(len(choices))))
+	if err != nil {
+		return choices[0]
+	}
+	return choices[n.Int64()]
 }
 
 func newRandomHex(numBytes int) string {
@@ -244,12 +494,17 @@ func newRandomHex(numBytes int) string {
 	return hex.EncodeToString(b)
 }
 
-func newRandomInt(max int64) string {
-	n, err := rand.Int(rand.Reader, big.NewInt(max))
-	if err != nil {
-		return "0"
+func newRandomIntRange(minVal, maxVal int64) string {
+	if minVal == maxVal {
+		return strconv.FormatInt(minVal, 10)
 	}
-	return n.String()
+	span := new(big.Int).Sub(big.NewInt(maxVal), big.NewInt(minVal))
+	span.Add(span, big.NewInt(1))
+	n, err := rand.Int(rand.Reader, span)
+	if err != nil {
+		return strconv.FormatInt(minVal, 10)
+	}
+	return new(big.Int).Add(n, big.NewInt(minVal)).String()
 }
 
 func newRandomBool() string {

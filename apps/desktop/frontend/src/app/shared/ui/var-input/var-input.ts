@@ -146,7 +146,13 @@ export class VarInputComponent {
       return;
     }
     const text = inputEl.value;
-    const token = item.kind === 'helper' ? `{[${item.name}]}` : `{{${item.name}}}`;
+    const withArgs = item.kind === 'helper' && !!item.insertWithArgs;
+    const token =
+      item.kind === 'helper'
+        ? withArgs
+          ? `{[${item.name}:]}`
+          : `{[${item.name}]}`
+        : `{{${item.name}}}`;
     const closing = item.kind === 'helper' ? ']}' : '}}';
 
     // Avoid duplicating closing braces if already present right after cursor.
@@ -156,15 +162,18 @@ export class VarInputComponent {
     }
 
     const updated = text.slice(0, comp.startIndex) + token + text.slice(end);
-    const nextCursor = comp.startIndex + token.length;
+    const nextCursor = withArgs
+      ? comp.startIndex + token.length - 2
+      : comp.startIndex + token.length;
 
     this.completion.set(null);
+    inputEl.value = updated;
     this.valueChange.emit(updated);
 
-    queueMicrotask(() => {
+    setTimeout(() => {
       inputEl.focus();
       inputEl.setSelectionRange(nextCursor, nextCursor);
-    });
+    }, 0);
   }
 
   private scrollCompletionItemIntoView(index: number): void {

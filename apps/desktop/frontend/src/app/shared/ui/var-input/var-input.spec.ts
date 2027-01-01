@@ -157,6 +157,33 @@ describe('VarInputComponent', () => {
     expect(emitted.at(-1)).toBe('{[uuid]}');
   });
 
+  it('inserts argumentless helper with cursor after ]} and argument helper with cursor after :', async () => {
+    const emitted: string[] = [];
+    component.valueChange.subscribe((v) => emitted.push(v));
+
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    input.value = '{[randomInt';
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const options = Array.from(
+      fixture.nativeElement.querySelectorAll('.completion-item'),
+    ) as HTMLButtonElement[];
+    expect(options).toHaveLength(2);
+    expect(options[0].textContent).toContain('randomInt');
+    expect(options[1].textContent).toContain(':min:max');
+
+    // Pick argument variant -> inserts {[randomInt:]} with cursor right after ':'
+    options[1].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    fixture.componentRef.setInput('value', emitted.at(-1)!);
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(emitted.at(-1)).toBe('{[randomInt:]}');
+    expect(input.selectionStart).toBe('{[randomInt:'.length);
+  });
+
   it('scrolls the active helper autocomplete item into view on arrow key navigation', () => {
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
     input.value = '{[';

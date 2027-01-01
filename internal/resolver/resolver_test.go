@@ -109,3 +109,122 @@ func TestResolveAllRuntimeHelpers(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveParameterizedHelpers(t *testing.T) {
+	// Numeric & ID helpers with arguments
+	for i := 0; i < 20; i++ {
+		res := Resolve("{[randomInt:10:20]}", Layers{})
+		if len(res.Unresolved) != 0 {
+			t.Fatalf("unexpected unresolved: %v", res.Unresolved)
+		}
+		n, err := strconv.Atoi(res.Output)
+		if err != nil || n < 10 || n > 20 {
+			t.Fatalf("randomInt:10:20 out of range: %q", res.Output)
+		}
+	}
+
+	if res := Resolve("{[randomInt:5:5]}", Layers{}); res.Output != "5" {
+		t.Fatalf("randomInt:5:5 = %q, want 5", res.Output)
+	}
+	if res := Resolve("{[randomHex:4]}", Layers{}); !regexp.MustCompile(`^[0-9a-f]{8}$`).MatchString(res.Output) {
+		t.Fatalf("randomHex:4 = %q", res.Output)
+	}
+	if res := Resolve("{[nanoid:12]}", Layers{}); !regexp.MustCompile(`^[0-9A-Za-z_-]{12}$`).MatchString(res.Output) {
+		t.Fatalf("nanoid:12 = %q", res.Output)
+	}
+	if res := Resolve("{[randomString:10]}", Layers{}); !regexp.MustCompile(`^[0-9A-Za-z]{10}$`).MatchString(res.Output) {
+		t.Fatalf("randomString:10 = %q", res.Output)
+	}
+	if res := Resolve("{[randomChoice:red,green,blue]}", Layers{}); res.Output != "red" && res.Output != "green" && res.Output != "blue" {
+		t.Fatalf("randomChoice = %q", res.Output)
+	}
+
+	// Date & time offsets
+	wantPlus7 := time.Now().UTC().Add(7 * 24 * time.Hour).Format("2006-01-02")
+	if res := Resolve("{[date:+7d]}", Layers{}); res.Output != wantPlus7 {
+		t.Fatalf("date:+7d = %q, want %q", res.Output, wantPlus7)
+	}
+	wantMinus1 := time.Now().UTC().Add(-24 * time.Hour).Format("2006-01-02")
+	if res := Resolve("{[date:-1d]}", Layers{}); res.Output != wantMinus1 {
+		t.Fatalf("date:-1d = %q, want %q", res.Output, wantMinus1)
+	}
+	if res := Resolve("{[timestamp:+1h]}", Layers{}); len(res.Unresolved) != 0 {
+		t.Fatalf("timestamp:+1h unresolved: %v", res.Unresolved)
+	}
+
+	// Encoding & hashing
+	if res := Resolve("{[base64:hello:world]}", Layers{}); res.Output != "aGVsbG86d29ybGQ=" {
+		t.Fatalf("base64:hello:world = %q", res.Output)
+	}
+	if res := Resolve("{[base64Url:hello?world/]}", Layers{}); res.Output != "aGVsbG8_d29ybGQv" {
+		t.Fatalf("base64Url = %q", res.Output)
+	}
+	if res := Resolve("{[urlEncode:hello world&a=1]}", Layers{}); res.Output != "hello+world%26a%3D1" {
+		t.Fatalf("urlEncode = %q", res.Output)
+	}
+	if res := Resolve("{[sha256:hello]}", Layers{}); res.Output != "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" {
+		t.Fatalf("sha256:hello = %q", res.Output)
+	}
+	if res := Resolve("{[hmacSha256:secret:hello:world]}", Layers{}); res.Output != "987d8017f6a7a5546cb5b72261f1941cbb1a8627e75f62e705bd55427373e76b" {
+		t.Fatalf("hmacSha256 = %q", res.Output)
+	}
+	if res := Resolve("{[lower:AbC]}", Layers{}); res.Output != "abc" {
+		t.Fatalf("lower:AbC = %q", res.Output)
+	}
+	if res := Resolve("{[upper:AbC]}", Layers{}); res.Output != "ABC" {
+		t.Fatalf("upper:AbC = %q", res.Output)
+	}
+}
+
+func TestResolveHelperWithVariableArgsAndSecretTaint(t *testing.T) {
+	layers := Layers{
+		Env: map[string]Value{
+			"user": {Raw: "alice"},
+			"pass": {Raw: "s3cr3t", Secret: true},
+		},
+	}
+
+	res := Resolve("Basic {[base64:{{user}}:{{pass}}]}", layers)
+	if len(res.Unresolved) != 0 {
+		t.Fatalf("unexpected unresolved: %v", res.Unresolved)
+	}
+	wantEncoded := "YWxpY2U6czNjcjN0"
+	if res.Output != "Basic "+wantEncoded {
+		t.Fatalf("Output = %q, want %q", res.Output, "Basic "+wantEncoded)
+	}
+	if len(res.Tokens) != 1 || !res.Tokens[0].Secret {
+		t.Fatalf("expected secret taint on helper token, got: %+v", res.Tokens)
+	}
+	foundEncoded := false
+	for _, s := range res.Secrets {
+		if s == wantEncoded {
+			foundEncoded = true
+		}
+	}
+	if !foundEncoded {
+		t.Fatalf("expected encoded output %q in Secrets, got: %v", wantEncoded, res.Secrets)
+	}
+}
+
+func TestResolveInvalidHelperArgsAreUnresolved(t *testing.T) {
+	invalid := []string{
+		"{[uuid:extra]}",
+		"{[randomInt:abc]}",
+		"{[randomInt:20:10]}",
+		"{[randomInt:1:2:3]}",
+		"{[randomHex:0]}",
+		"{[randomHex:999]}",
+		"{[nanoid:0]}",
+		"{[randomChoice]}",
+		"{[randomChoice:,,]}",
+		"{[date:bad]}",
+		"{[base64]}",
+		"{[hmacSha256:onlykey]}",
+	}
+	for _, tok := range invalid {
+		res := Resolve(tok, Layers{})
+		if res.Output != tok || len(res.Unresolved) != 1 || res.Unresolved[0] != tok {
+			t.Fatalf("expected %q to be unresolved, got output=%q unresolved=%v", tok, res.Output, res.Unresolved)
+		}
+	}
+}
