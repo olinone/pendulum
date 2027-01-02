@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -262,5 +263,22 @@ func TestLoadRaw(t *testing.T) {
 	}
 	if parsed.Title != "Legacy API" {
 		t.Fatalf("expected Legacy API, got %q", parsed.Title)
+	}
+}
+
+func TestMergeKVListRedactsSecretParamReason(t *testing.T) {
+	existing := []vault.KeyValue{
+		{Key: "api_key", Value: "super-secret-value", Enabled: true, Secret: true},
+		{Key: "templated", Value: "{{apiKey}}", Enabled: true, Secret: true},
+	}
+	_, _, lossy := mergeKVList("query param", existing, nil, nil, nil)
+	if len(lossy) != 2 {
+		t.Fatalf("expected 2 lossy notes, got %v", lossy)
+	}
+	if strings.Contains(lossy[0], "super-secret-value") || !strings.Contains(lossy[0], "<REDACTED>") {
+		t.Fatalf("expected secret value to be redacted in lossy reason, got %q", lossy[0])
+	}
+	if !strings.Contains(lossy[1], "{{apiKey}}") {
+		t.Fatalf("expected templated secret reference to be preserved, got %q", lossy[1])
 	}
 }

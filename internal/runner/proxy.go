@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"encoding/base64"
 	"fmt"
 	"net"
 	"net/http"
@@ -58,6 +59,12 @@ func BuildProxyFunc(cfg settings.ProxySettings) (func(*http.Request) (*url.URL, 
 			parsed.User = url.UserPassword(cfg.Username, cfg.Password)
 			if cfg.Password != "" {
 				secrets = append(secrets, cfg.Password)
+			}
+		}
+		if parsed.User != nil {
+			if pw, ok := parsed.User.Password(); ok && pw != "" {
+				rawCreds := parsed.User.Username() + ":" + pw
+				secrets = append(secrets, base64.StdEncoding.EncodeToString([]byte(rawCreds)))
 			}
 		}
 
