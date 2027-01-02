@@ -116,28 +116,11 @@ st-segmented-control {
   --st-color-text-primary: var(--st-color-text-secondary);
 }
 
-[stButton] st-icon.xs {
-  --st-icon-size: var(--st-icon-size-xs) !important;
-}
-
-[stButton] st-icon.sm {
-  --st-icon-size: var(--st-icon-size-sm) !important;
-}
-
-st-split-button.full-width {
-  display: flex;
-  width: 100%;
-}
-
-st-split-button.full-width .st-split-button-primary {
-  flex: 1;
-}
-
 st-divider.header-group-divider .divider-line-with-text {
   margin: 0;
 }
 
-st-sidemenu-item-group > .st-sidemenu-item::before {
+st-sidemenu-item-group>.st-sidemenu-item::before {
   content: '';
   display: inline-block;
   width: 16px;
