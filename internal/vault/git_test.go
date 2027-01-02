@@ -554,6 +554,44 @@ func TestGitDiscardFile(t *testing.T) {
 	}
 }
 
+func TestGitDiscardFileInSubdirectory(t *testing.T) {
+	ctx := context.Background()
+	ks := NewKeyStore(5 * time.Minute)
+	defer ks.Lock()
+
+	repoRoot := t.TempDir()
+	runGitTestCmd(t, repoRoot, "init")
+	runGitTestCmd(t, repoRoot, "config", "user.name", "Test")
+	runGitTestCmd(t, repoRoot, "config", "user.email", "test@example.com")
+
+	wsDir := filepath.Join(repoRoot, "services", "billing-api")
+	if _, err := InitWorkspace(wsDir, "SubdirWS", "pw1", ks); err != nil {
+		t.Fatalf("InitWorkspace: %v", err)
+	}
+	req := Request{ID: "r1", Name: "Orig", Method: "GET", URL: "https://example.com"}
+	if err := SaveRequest(wsDir, req, ks); err != nil {
+		t.Fatalf("SaveRequest: %v", err)
+	}
+	runGitTestCmd(t, repoRoot, "add", ".")
+	runGitTestCmd(t, repoRoot, "commit", "-m", "init subdir workspace")
+
+	// Modify tracked file in subdirectory workspace and discard it.
+	req.Name = "Changed"
+	if err := SaveRequest(wsDir, req, ks); err != nil {
+		t.Fatalf("SaveRequest modified: %v", err)
+	}
+	if err := GitDiscardFile(ctx, wsDir, "requests/r1.json"); err != nil {
+		t.Fatalf("GitDiscardFile in subdir: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(wsDir, "requests", "r1.json"))
+	if err != nil {
+		t.Fatalf("expected tracked file in subdir to be restored (not deleted): %v", err)
+	}
+	if !strings.Contains(string(data), `"name": "Orig"`) {
+		t.Fatalf("expected original content restored, got:\n%s", string(data))
+	}
+}
+
 func TestGitCommitAndPushWithOptions(t *testing.T) {
 	ctx := context.Background()
 	ks := NewKeyStore(5 * time.Minute)

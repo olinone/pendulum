@@ -679,7 +679,7 @@ func GitDiscardFile(ctx context.Context, workspaceDir, relPath string) error {
 	}
 
 	if hasHeadCommit(ctx, workspaceDir) {
-		if _, headErr := runGit(ctx, workspaceDir, "cat-file", "-e", "HEAD:"+gitPath); headErr == nil {
+		if _, headErr := runGit(ctx, workspaceDir, "cat-file", "-e", "HEAD:./"+gitPath); headErr == nil {
 			_, err = runGit(ctx, workspaceDir, "checkout", "HEAD", "--", gitPath)
 			return err
 		}
