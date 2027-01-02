@@ -12,9 +12,9 @@
       </st-segmented-control>
       @if (sidebarTab() === 'requests') {
         <st-split-button
-          class="full-width"
           variant="outline"
           size="sm"
+          [fullWidth]="true"
           menuPlacement="bottom-start"
           menuAriaLabel="More creation and import actions"
           (primaryClick)="workspace.addRequest()"

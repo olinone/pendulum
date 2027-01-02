@@ -18,9 +18,9 @@
       title="Change parent collection"
       (click)="toggleMenu()"
     >
-      <st-icon name="folder" class="sm crumb-icon"></st-icon>
+      <st-icon name="folder" size="sm" class="crumb-icon"></st-icon>
       <span class="crumb-text">{{ activeCollectionLabel() }}</span>
-      <st-icon name="expand-up-down" class="xs crumb-chevron" aria-hidden="true"></st-icon>
+      <st-icon name="expand-up-down" size="xs" class="crumb-chevron" aria-hidden="true"></st-icon>
     </button>
 
     <st-icon name="arrow-right" size="xs" class="breadcrumb-sep" aria-hidden="true"></st-icon>
@@ -53,7 +53,7 @@
         (click)="startEditName()"
       >
         <span class="crumb-text">{{ displayRequestName() }}</span>
-        <st-icon name="edit" class="xs edit-hint-icon" aria-hidden="true"></st-icon>
+        <st-icon name="edit" size="xs" class="edit-hint-icon" aria-hidden="true"></st-icon>
       </button>
     }
   </nav>

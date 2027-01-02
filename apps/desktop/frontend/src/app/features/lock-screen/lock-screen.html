@@ -26,7 +26,7 @@
       stSimpleTooltip="Settings"
       (click)="openSettings.emit()"
     >
-      <st-icon name="settings" class="sm"></st-icon>
+      <st-icon name="settings" size="sm"></st-icon>
     </button>
   </header>
 
@@ -162,7 +162,7 @@
                   [disabled]="busy()"
                   (click)="confirmDelete()"
                 >
-                  <st-icon name="trash" class="sm"></st-icon>
+                  <st-icon name="trash" size="sm"></st-icon>
                 </button>
               }
               <button
@@ -192,7 +192,7 @@
           [disabled]="busy()"
           (click)="openAddWorkspaceModal('new')"
         >
-          <st-icon name="plus" class="sm"></st-icon>
+          <st-icon name="plus" size="sm"></st-icon>
           New Workspace
         </button>
         <button
@@ -204,7 +204,7 @@
           [disabled]="busy()"
           (click)="openExistingFolder()"
         >
-          <st-icon name="folder" class="sm"></st-icon>
+          <st-icon name="folder" size="sm"></st-icon>
           Open Folder…
         </button>
         <button
@@ -216,7 +216,7 @@
           [disabled]="busy()"
           (click)="openAddWorkspaceModal('clone')"
         >
-          <st-icon name="git-branch" class="sm"></st-icon>
+          <st-icon name="git-branch" size="sm"></st-icon>
           Clone Git…
         </button>
         <button
@@ -228,7 +228,7 @@
           [disabled]="busy()"
           (click)="openAddWorkspaceModal('import')"
         >
-          <st-icon name="download" class="sm"></st-icon>
+          <st-icon name="download" size="sm"></st-icon>
           Import Bundle…
         </button>
       </aside>
