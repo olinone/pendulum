@@ -223,6 +223,12 @@ func (s *PendulumService) WorkspaceFingerprint() (string, error) {
 	return vault.WorkspaceFingerprint(s.currentDir())
 }
 
+func (s *PendulumService) clearPluginCaches() {
+	if s.pluginMgr != nil {
+		s.pluginMgr.ClearAllCaches()
+	}
+}
+
 func (s *PendulumService) CreateWorkspace(name, dir, masterPassword string) (*vault.WorkspaceSnapshot, error) {
 	var (
 		resolved string
@@ -239,6 +245,7 @@ func (s *PendulumService) CreateWorkspace(name, dir, masterPassword string) (*va
 	if vault.WorkspaceExists(resolved) {
 		return nil, errors.New("a workspace already exists at this path; use Open Folder instead")
 	}
+	s.clearPluginCaches()
 	snap, err := vault.InitWorkspace(resolved, name, masterPassword, s.keyStore)
 	if err != nil {
 		return nil, err
@@ -257,6 +264,7 @@ func (s *PendulumService) CreateWorkspace(name, dir, masterPassword string) (*va
 
 func (s *PendulumService) SwitchWorkspace(path string) WorkspaceStatus {
 	s.keyStore.Lock()
+	s.clearPluginCaches()
 	s.mu.Lock()
 	s.workspacePath = path
 	s.mu.Unlock()
@@ -298,6 +306,7 @@ func (s *PendulumService) DeleteWorkspace(path string) (WorkspaceStatus, error) 
 	wsID := s.activeWorkspaceID(path)
 	if s.currentDir() == path {
 		s.keyStore.Lock()
+		s.clearPluginCaches()
 	}
 	if err := vault.RemoveWorkspaceFiles(path); err != nil {
 		return s.WorkspaceStatus(), err
@@ -1167,6 +1176,7 @@ func (s *PendulumService) ImportBundleAsWorkspace(
 		return nil, errors.New("a workspace already exists at this path; choose an empty folder")
 	}
 
+	s.clearPluginCaches()
 	snap, err := bundle.ImportAsNewWorkspace(resolvedDir, wsName, masterPassword, payload, s.keyStore)
 	if err != nil {
 		return nil, err

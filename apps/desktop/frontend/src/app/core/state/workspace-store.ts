@@ -727,6 +727,7 @@ export class WorkspaceStore {
       this.pathParamValues.set({});
       this.params.set([]);
       this.headers.set([]);
+      this.execution.clearResponseDisplay();
     }
 
     this.dirty.set(false);
@@ -771,6 +772,10 @@ export class WorkspaceStore {
   }
 
   clearWorkspaceState(): void {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
     this.lastDiskFingerprint = '';
     this.externalChangesDetected.set(false);
     this.encryptPresetDescriptions.set(false);
@@ -782,6 +787,8 @@ export class WorkspaceStore {
     this.editingCollectionId.set('');
     this.requests.set([]);
     this.execution.clearHistoryState();
+    this.execution.clearResponseDisplay();
+    this.execution.clearConsoleEvents();
     this.activeRequestId.set('');
     this.activeRequestOperationId.set('');
     this.activeRequestOrphanedFlag.set(false);
