@@ -43,8 +43,8 @@ func TestBuildProxyFuncCustomRoutingAndBypass(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildProxyFunc: %v", err)
 	}
-	if len(secrets) != 1 || secrets[0] != "proxy-secret-password" {
-		t.Fatalf("expected proxy password in secrets, got %v", secrets)
+	if len(secrets) != 2 || secrets[0] != "proxy-secret-password" || secrets[1] != "YWxpY2U6cHJveHktc2VjcmV0LXBhc3N3b3Jk" {
+		t.Fatalf("expected proxy password and base64 creds in secrets, got %v", secrets)
 	}
 
 	resp, err := Execute(context.Background(), RequestSpec{
@@ -122,13 +122,13 @@ func TestBuildProxyFuncModesAndValidation(t *testing.T) {
 		t.Fatal("expected system mode to delegate to http.ProxyFromEnvironment")
 	}
 
-	// Embedded URL password is also extracted for redaction.
+	// Embedded URL password and base64-encoded user:pass are extracted for redaction.
 	_, secrets, err := BuildProxyFunc(settings.ProxySettings{
 		Mode: "custom",
 		URL:  "socks5://bob:embedded-secret@127.0.0.1:1080",
 	})
-	if err != nil || len(secrets) != 1 || secrets[0] != "embedded-secret" {
-		t.Fatalf("expected embedded proxy password redacted, got secrets=%v err=%v", secrets, err)
+	if err != nil || len(secrets) != 2 || secrets[0] != "embedded-secret" || secrets[1] != "Ym9iOmVtYmVkZGVkLXNlY3JldA==" {
+		t.Fatalf("expected embedded proxy password and base64 creds redacted, got secrets=%v err=%v", secrets, err)
 	}
 
 	// Validation errors.

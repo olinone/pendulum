@@ -207,3 +207,61 @@ func TestExecuteWorkspaceRequestBlocksUnresolvedTokens(t *testing.T) {
 		})
 	}
 }
+
+func TestExecuteWorkspaceRequestRedactsURLEncodedSecretsAndProxyAuth(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer srv.Close()
+
+	snap := &vault.WorkspaceSnapshot{
+		Environments: []vault.Environment{
+			{
+				ID:   "dev",
+				Name: "dev",
+				Variables: []vault.Variable{
+					{Key: "baseUrl", Value: srv.URL},
+				},
+			},
+		},
+	}
+
+	rawQuerySecret := "tok+with/slash=1"
+	rawPathSecret := "path:secret@1"
+	req := vault.Request{
+		ID:     "req-encoded",
+		Name:   "Encoded Secret",
+		Method: "GET",
+		URL:    "{{baseUrl}}/items/:token",
+		PathParams: []vault.KeyValue{
+			{Key: "token", Value: rawPathSecret, Enabled: true, Secret: true},
+		},
+		Params: []vault.KeyValue{
+			{Key: "key", Value: rawQuerySecret, Enabled: true, Secret: true},
+		},
+		Headers: []vault.KeyValue{
+			{Key: "Proxy-Authorization", Value: "Basic dXNlcjpwYXNz", Enabled: true},
+		},
+	}
+
+	resp, err := ExecuteWorkspaceRequest(context.Background(), snap, req, ExecOptions{
+		ActiveEnv:    "dev",
+		RedactOutput: true,
+	})
+	if err != nil {
+		t.Fatalf("ExecuteWorkspaceRequest: %v", err)
+	}
+	if resp.SentRequest == nil {
+		t.Fatal("expected SentRequest to be present")
+	}
+	if strings.Contains(resp.SentRequest.URL, "tok%2Bwith%2Fslash%3D1") || strings.Contains(resp.SentRequest.URL, rawQuerySecret) {
+		t.Fatalf("URL-encoded query secret leaked in SentRequest.URL: %q", resp.SentRequest.URL)
+	}
+	if strings.Contains(resp.SentRequest.URL, "path%3Asecret%401") || strings.Contains(resp.SentRequest.URL, rawPathSecret) {
+		t.Fatalf("URL-encoded path secret leaked in SentRequest.URL: %q", resp.SentRequest.URL)
+	}
+	if got := resp.SentRequest.Headers["Proxy-Authorization"]; got != "<REDACTED>" {
+		t.Fatalf("expected Proxy-Authorization to be <REDACTED>, got %q", got)
+	}
+}

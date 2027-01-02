@@ -175,7 +175,7 @@ func Execute(ctx context.Context, spec RequestSpec) (*Response, error) {
 			continue
 		}
 		lk := strings.ToLower(k)
-		if lk == "authorization" || lk == "cookie" {
+		if lk == "authorization" || lk == "proxy-authorization" || lk == "cookie" {
 			sentHeaders[k] = "<REDACTED>"
 			continue
 		}

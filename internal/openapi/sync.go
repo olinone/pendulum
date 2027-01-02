@@ -323,7 +323,11 @@ func mergeKVList(
 			continue
 		}
 		if strings.TrimSpace(e.Value) != "" {
-			lossy = append(lossy, fmt.Sprintf("Removed %s %q that had local value %q (preserved)", kind, e.Key, e.Value))
+			displayVal := e.Value
+			if e.Secret && !strings.Contains(e.Value, "{{") {
+				displayVal = "<REDACTED>"
+			}
+			lossy = append(lossy, fmt.Sprintf("Removed %s %q that had local value %q (preserved)", kind, e.Key, displayVal))
 		}
 		out = append(out, e)
 	}

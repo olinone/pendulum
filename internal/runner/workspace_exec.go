@@ -395,6 +395,7 @@ func ExecuteWorkspaceRequest(
 	if _, proxySecrets, err := BuildProxyFunc(opts.Proxy); err == nil && len(proxySecrets) > 0 {
 		secrets = append(secrets, proxySecrets...)
 	}
+	secrets = appendURLEncodedSecrets(secrets)
 
 	start := time.Now()
 	resp, err := Execute(ctx, RequestSpec{
@@ -493,7 +494,7 @@ func recordHistory(
 		for k, v := range resp.SentRequest.Headers {
 			if redact {
 				lk := strings.ToLower(k)
-				if lk == "authorization" || lk == "cookie" {
+				if lk == "authorization" || lk == "proxy-authorization" || lk == "cookie" {
 					sentHdrs[k] = "<REDACTED>"
 					continue
 				}
@@ -577,10 +578,13 @@ func recordHistoryFailure(
 	}
 	entryURL := finalURL
 	entryBody := body
+	entryErr := errMsg
 	bodyRedacted := false
+	errRedacted := false
 	if redact {
 		entryURL, _ = RedactText(finalURL, secrets)
 		entryBody, bodyRedacted = RedactText(body, secrets)
+		entryErr, errRedacted = RedactText(errMsg, secrets)
 	}
 	entryHeaders := make(map[string]string, len(headers))
 	hdrRedacted := false
@@ -590,7 +594,7 @@ func recordHistoryFailure(
 			continue
 		}
 		lk := strings.ToLower(k)
-		if lk == "authorization" || lk == "cookie" || lk == "set-cookie" {
+		if lk == "authorization" || lk == "proxy-authorization" || lk == "cookie" || lk == "set-cookie" {
 			entryHeaders[k] = "<REDACTED>"
 			hdrRedacted = true
 			continue
@@ -614,9 +618,35 @@ func recordHistoryFailure(
 		DurationMs:  durationMs,
 		SentHeaders: entryHeaders,
 		SentBody:    entryBody,
-		Error:       errMsg,
-		Redacted:    bodyRedacted || hdrRedacted,
+		Error:       entryErr,
+		Redacted:    bodyRedacted || hdrRedacted || errRedacted,
 	})
+}
+
+// appendURLEncodedSecrets appends query-escaped and path-escaped forms of
+// secrets so percent-encoded tokens in URLs and error messages are redacted.
+func appendURLEncodedSecrets(secrets []string) []string {
+	if len(secrets) == 0 {
+		return secrets
+	}
+	seen := make(map[string]struct{}, len(secrets)*2)
+	out := make([]string, 0, len(secrets)*2)
+	add := func(s string) {
+		if s == "" {
+			return
+		}
+		if _, ok := seen[s]; ok {
+			return
+		}
+		seen[s] = struct{}{}
+		out = append(out, s)
+	}
+	for _, s := range secrets {
+		add(s)
+		add(url.QueryEscape(s))
+		add(url.PathEscape(s))
+	}
+	return out
 }
 
 func classifyErrorCode(err error) string {
