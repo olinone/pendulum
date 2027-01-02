@@ -67,3 +67,26 @@ func TestProductionKDFParams(t *testing.T) {
 		t.Fatalf("DefaultKDFParams() under go test = %+v, want %+v", gotTest, wantTest)
 	}
 }
+
+func TestValidateKDFParams(t *testing.T) {
+	if err := ValidateKDFParams(ProductionKDFParams()); err != nil {
+		t.Fatalf("ProductionKDFParams should be valid: %v", err)
+	}
+	if err := ValidateKDFParams(DefaultKDFParams()); err != nil {
+		t.Fatalf("DefaultKDFParams should be valid: %v", err)
+	}
+
+	invalid := []KDFParams{
+		{},
+		{Time: 0, Memory: 64, Threads: 1, KeyLen: KeyLen},
+		{Time: 1, Memory: 64, Threads: 0, KeyLen: KeyLen},
+		{Time: 1, Memory: 4, Threads: 1, KeyLen: KeyLen},
+		{Time: 1, Memory: 64, Threads: 1, KeyLen: 16},
+		{Time: 1, Memory: 2 * 1024 * 1024, Threads: 1, KeyLen: KeyLen},
+	}
+	for _, p := range invalid {
+		if err := ValidateKDFParams(p); err == nil {
+			t.Fatalf("expected ValidateKDFParams(%+v) to fail", p)
+		}
+	}
+}

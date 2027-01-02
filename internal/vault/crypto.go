@@ -28,6 +28,8 @@ var (
 	ErrVaultLocked       = errors.New("workspace is locked")
 	ErrInvalidPassword   = errors.New("invalid master password")
 	ErrCorruptCiphertext = errors.New("corrupt ciphertext")
+	ErrInvalidKDFParams  = errors.New("invalid KDF parameters")
+	ErrInvalidEntityID   = errors.New("invalid entity ID")
 )
 
 // KDFParams stores Argon2id parameters in manifest.json so future migrations
@@ -71,6 +73,26 @@ func GenerateSalt() ([]byte, error) {
 		return nil, fmt.Errorf("generate salt: %w", err)
 	}
 	return salt, nil
+}
+
+// ValidateKDFParams checks that Argon2id parameters are safe and will not panic
+// or allocate excessive memory.
+func ValidateKDFParams(params KDFParams) error {
+	if params.Time < 1 || params.Time > 64 {
+		return fmt.Errorf("%w: time must be between 1 and 64", ErrInvalidKDFParams)
+	}
+	if params.Threads < 1 || params.Threads > 64 {
+		return fmt.Errorf("%w: threads must be between 1 and 64", ErrInvalidKDFParams)
+	}
+	minMem := 8 * uint32(params.Threads)
+	const maxMem uint32 = 1024 * 1024 // 1 GiB
+	if params.Memory < minMem || params.Memory > maxMem {
+		return fmt.Errorf("%w: memory must be between %d and %d KiB", ErrInvalidKDFParams, minMem, maxMem)
+	}
+	if params.KeyLen != KeyLen {
+		return fmt.Errorf("%w: keyLen must be %d", ErrInvalidKDFParams, KeyLen)
+	}
+	return nil
 }
 
 // DeriveKey derives a 32-byte key from password and salt using Argon2id.

@@ -117,6 +117,9 @@ func DecryptPayload(enc *EncryptedBundle, passphrase string) (*Payload, error) {
 	if enc == nil {
 		return nil, ErrDecryptFailed
 	}
+	if err := vault.ValidateKDFParams(enc.KDF); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrDecryptFailed, err)
+	}
 	salt, err := base64.StdEncoding.DecodeString(enc.Salt)
 	if err != nil {
 		return nil, ErrDecryptFailed
@@ -369,6 +372,8 @@ func scrubPayload(p *Payload, redactPresetDescriptions bool) {
 	}
 	for i := range p.Requests {
 		p.Requests[i].Headers = scrubHeaders(p.Requests[i].Headers)
+		p.Requests[i].Params = scrubParams(p.Requests[i].Params)
+		p.Requests[i].PathParams = scrubParams(p.Requests[i].PathParams)
 		p.Requests[i].Auth = scrubAuth(p.Requests[i].Auth)
 	}
 }
@@ -400,6 +405,20 @@ func scrubHeaders(hdrs []vault.KeyValue) []vault.KeyValue {
 		out[i] = h
 		lk := strings.ToLower(strings.TrimSpace(h.Key))
 		if (lk == "authorization" || lk == "cookie" || h.Secret) && !strings.Contains(h.Value, "{{") {
+			out[i].Value = "<REDACTED>"
+		}
+	}
+	return out
+}
+
+func scrubParams(params []vault.KeyValue) []vault.KeyValue {
+	if len(params) == 0 {
+		return params
+	}
+	out := make([]vault.KeyValue, len(params))
+	for i, p := range params {
+		out[i] = p
+		if p.Secret && !strings.Contains(p.Value, "{{") {
 			out[i].Value = "<REDACTED>"
 		}
 	}
