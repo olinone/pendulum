@@ -244,3 +244,71 @@ func TestInspectParseAndImportBundle(t *testing.T) {
 		t.Fatalf("unexpected imported encrypted workspace: %+v", importedEnc)
 	}
 }
+
+func TestExportPlaceholdersScrubsSecretParamsAndPathParams(t *testing.T) {
+	snap := &vault.WorkspaceSnapshot{
+		Manifest: vault.Manifest{Name: "API"},
+		Requests: []vault.Request{
+			{
+				ID:     "get-item",
+				Name:   "Get Item",
+				Method: "GET",
+				URL:    "https://api.example.com/items/:token",
+				Params: []vault.KeyValue{
+					{Key: "api_key", Value: "super-secret-query-key", Enabled: true, Secret: true},
+					{Key: "templated", Value: "{{apiKey}}", Enabled: true, Secret: true},
+					{Key: "page", Value: "1", Enabled: true, Secret: false},
+				},
+				PathParams: []vault.KeyValue{
+					{Key: "token", Value: "super-secret-path-token", Enabled: true, Secret: true},
+					{Key: "id", Value: "123", Enabled: true, Secret: false},
+				},
+			},
+		},
+	}
+
+	res, err := Export(snap, ExportOptions{Mode: ModePlaceholders})
+	if err != nil {
+		t.Fatalf("Export placeholders: %v", err)
+	}
+	if strings.Contains(res.Content, "super-secret-query-key") {
+		t.Fatalf("secret query param leaked in placeholders export:\n%s", res.Content)
+	}
+	if strings.Contains(res.Content, "super-secret-path-token") {
+		t.Fatalf("secret path param leaked in placeholders export:\n%s", res.Content)
+	}
+	if !strings.Contains(res.Content, "{{apiKey}}") {
+		t.Fatalf("expected templated secret query param to remain intact:\n%s", res.Content)
+	}
+	if !strings.Contains(res.Content, `"value": "1"`) || !strings.Contains(res.Content, `"value": "123"`) {
+		t.Fatalf("expected non-secret params to remain intact:\n%s", res.Content)
+	}
+}
+
+func TestImportRejectsPathTraversalIDs(t *testing.T) {
+	for _, badID := range []string{"../manifest", "../../outside", `sub\file`, "a/b"} {
+		payload := &Payload{
+			Version: 1,
+			Scope:   "workspace",
+			Mode:    ModeRaw,
+			Requests: []vault.Request{
+				{ID: badID, Name: "Evil", Method: "GET", URL: "https://example.com"},
+			},
+		}
+		dir := filepath.Join(t.TempDir(), "ws")
+		ks := vault.NewKeyStore(5 * time.Minute)
+		_, err := ImportAsNewWorkspace(dir, "Test", "pw", payload, ks)
+		ks.Lock()
+		if !errors.Is(err, vault.ErrInvalidEntityID) {
+			t.Fatalf("id %q: expected ErrInvalidEntityID, got %v", badID, err)
+		}
+	}
+}
+
+func TestDecryptPayloadRejectsMalformedKDFWithoutPanic(t *testing.T) {
+	raw := []byte(`{"version":1,"salt":"AAAAAAAAAAAAAAAAAAAAAA==","ciphertext":"BBBB","kdf":{}}`)
+	_, err := Parse(raw, "any-passphrase")
+	if !errors.Is(err, ErrDecryptFailed) {
+		t.Fatalf("expected ErrDecryptFailed for malformed KDF, got %v", err)
+	}
+}

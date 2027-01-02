@@ -243,6 +243,9 @@ func UnlockWorkspace(dir, masterPassword string, ks *KeyStore) (*WorkspaceSnapsh
 	if err := readJSON(filepath.Join(dir, "manifest.json"), &manifest); err != nil {
 		return nil, fmt.Errorf("read manifest: %w", err)
 	}
+	if err := ValidateKDFParams(manifest.KDF); err != nil {
+		return nil, fmt.Errorf("validate manifest KDF: %w", err)
+	}
 	salt, err := base64.StdEncoding.DecodeString(manifest.Salt)
 	if err != nil {
 		return nil, fmt.Errorf("decode salt: %w", err)
@@ -437,6 +440,24 @@ func SaveGlobals(dir string, vars []Variable, ks *KeyStore) error {
 	return writeJSON(path, encVars)
 }
 
+// entityFilePath validates an entity ID and returns dir/<subdir>/<id>.json,
+// guaranteeing the path cannot escape dir/<subdir>.
+func entityFilePath(dir, subdir, id string) (string, error) {
+	if id == "" || id == "." || id == ".." ||
+		strings.ContainsAny(id, `/\`) ||
+		strings.Contains(id, "..") ||
+		strings.ContainsRune(id, '\x00') ||
+		filepath.Base(id) != id {
+		return "", fmt.Errorf("%w: %q", ErrInvalidEntityID, id)
+	}
+	targetDir := filepath.Clean(filepath.Join(dir, subdir))
+	fullPath := filepath.Clean(filepath.Join(targetDir, id+".json"))
+	if filepath.Dir(fullPath) != targetDir {
+		return "", fmt.Errorf("%w: %q", ErrInvalidEntityID, id)
+	}
+	return fullPath, nil
+}
+
 // SaveEnvironment writes envs/<id>.json, encrypting secret-tagged values with AAD "envs/<id>.json".
 func SaveEnvironment(dir string, env Environment, ks *KeyStore) error {
 	key, err := ks.KeyCopy()
@@ -449,7 +470,10 @@ func SaveEnvironment(dir string, env Environment, ks *KeyStore) error {
 	if env.ID == "" {
 		env.ID = sanitizeID(env.Name)
 	}
-	path := filepath.Join(dir, "envs", env.ID+".json")
+	path, err := entityFilePath(dir, "envs", env.ID)
+	if err != nil {
+		return err
+	}
 	var existing Environment
 	_ = readJSON(path, &existing)
 
@@ -468,7 +492,11 @@ func DeleteEnvironment(dir, id string, ks *KeyStore) error {
 		return ErrVaultLocked
 	}
 	ks.Touch()
-	err := os.Remove(filepath.Join(dir, "envs", id+".json"))
+	path, err := entityFilePath(dir, "envs", id)
+	if err != nil {
+		return err
+	}
+	err = os.Remove(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -488,7 +516,10 @@ func SavePreset(dir string, p Preset, ks *KeyStore) error {
 	if p.ID == "" {
 		p.ID = sanitizeID(p.Name)
 	}
-	path := filepath.Join(dir, "presets", p.ID+".json")
+	path, err := entityFilePath(dir, "presets", p.ID)
+	if err != nil {
+		return err
+	}
 	var existing Preset
 	_ = readJSON(path, &existing)
 
@@ -517,7 +548,11 @@ func DeletePreset(dir, id string, ks *KeyStore) error {
 		return ErrVaultLocked
 	}
 	ks.Touch()
-	err := os.Remove(filepath.Join(dir, "presets", id+".json"))
+	path, err := entityFilePath(dir, "presets", id)
+	if err != nil {
+		return err
+	}
+	err = os.Remove(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -536,7 +571,10 @@ func SaveCollection(dir string, col Collection, ks *KeyStore) error {
 	if col.ID == "" {
 		col.ID = sanitizeID(col.Name)
 	}
-	path := filepath.Join(dir, "collections", col.ID+".json")
+	path, err := entityFilePath(dir, "collections", col.ID)
+	if err != nil {
+		return err
+	}
 	var existing Collection
 	_ = readJSON(path, &existing)
 
@@ -568,7 +606,11 @@ func DeleteCollection(dir, id string, ks *KeyStore) error {
 		return ErrVaultLocked
 	}
 	ks.Touch()
-	err := os.Remove(filepath.Join(dir, "collections", id+".json"))
+	path, err := entityFilePath(dir, "collections", id)
+	if err != nil {
+		return err
+	}
+	err = os.Remove(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -598,7 +640,10 @@ func SaveRequest(dir string, req Request, ks *KeyStore) error {
 	if req.ID == "" {
 		req.ID = sanitizeID(req.Name)
 	}
-	path := filepath.Join(dir, "requests", req.ID+".json")
+	path, err := entityFilePath(dir, "requests", req.ID)
+	if err != nil {
+		return err
+	}
 	var existing Request
 	_ = readJSON(path, &existing)
 
@@ -637,7 +682,11 @@ func DeleteRequest(dir, id string, ks *KeyStore) error {
 		return ErrVaultLocked
 	}
 	ks.Touch()
-	err := os.Remove(filepath.Join(dir, "requests", id+".json"))
+	path, err := entityFilePath(dir, "requests", id)
+	if err != nil {
+		return err
+	}
+	err = os.Remove(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
