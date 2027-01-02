@@ -461,4 +461,40 @@ describe('WorkspaceStore', () => {
     expect(savedReqs[0].id).toBe('req-2');
     expect(savedReqs[0].collectionId).toBe(col.id);
   });
+
+  it('clears response display and console events on clearWorkspaceState and empty applySnapshot', () => {
+    const mockApi = createMockPendulumApi({ listHistory: vi.fn().mockResolvedValue([]) });
+    TestBed.configureTestingModule({
+      providers: [{ provide: PendulumApi, useValue: mockApi }],
+    });
+
+    const store = TestBed.inject(WorkspaceStore);
+    const execution = TestBed.inject(ExecutionStore);
+    store.applySnapshot(makeSnapshot());
+
+    execution.responseRawBody.set('{"secret":"value"}');
+    execution.responsePrettyBody.set('{\n  "secret": "value"\n}');
+    execution.responseStatusCode.set(200);
+    execution.sentRequest.set({
+      method: 'GET',
+      url: 'https://api.example.com',
+      headers: { Authorization: 'Bearer tok' },
+      body: '',
+    });
+    execution.logEvent('Request', 'Sent request');
+
+    store.clearWorkspaceState();
+    expect(execution.responseRawBody()).toBe('');
+    expect(execution.responsePrettyBody()).toBe('');
+    expect(execution.responseStatusCode()).toBeNull();
+    expect(execution.sentRequest()).toBeNull();
+    expect(execution.consoleEvents()).toHaveLength(0);
+
+    // Also verify empty-requests snapshot clears response display
+    execution.responseRawBody.set('stale-response');
+    const emptySnap = makeSnapshot();
+    emptySnap.requests = [];
+    store.applySnapshot(emptySnap);
+    expect(execution.responseRawBody()).toBe('');
+  });
 });
